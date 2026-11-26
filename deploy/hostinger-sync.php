@@ -30,6 +30,15 @@ if (!$src || !$app || !is_file($app . '/artisan') || !is_file($app . '/.env')) {
 }
 
 $log = function (string $m) { echo $m, "\n"; @ob_flush(); @flush(); };
+$rm = function (string $path) use (&$rm) {
+    if (is_link($path) || is_file($path)) return @unlink($path);
+    foreach (scandir($path) ?: [] as $e) if ($e !== '.' && $e !== '..') $rm("$path/$e");
+    return @rmdir($path);
+};
+if (isset($_GET['cleanup'])) {
+    $rm($src);
+    exit(is_dir($src) ? "Warning: could not fully delete public/_deploy\n" : "Clone removed.\n");
+}
 $log("Source: $src");
 $log("App:    $app");
 
@@ -104,8 +113,10 @@ foreach (glob("$app/bootstrap/cache/*.php") ?: [] as $c) {
 }
 foreach (glob("$app/storage/framework/views/*.php") ?: [] as $v) @unlink($v);
 
-require $app . '/vendor/autoload.php';
-$laravel = require $app . '/bootstrap/app.php';
+$root = $app;
+require $root . '/vendor/autoload.php';
+$laravel = (static fn (string $r) => require $r . '/bootstrap/app.php')($root);
+$app = $root;
 $kernel = $laravel->make(Illuminate\Contracts\Console\Kernel::class);
 
 foreach ([['migrate', ['--force' => true]], ['optimize:clear', []]] as [$cmd, $args]) {
@@ -122,11 +133,6 @@ if (!file_exists("$app/public/storage")) {
 }
 
 // 5. Delete the clone (this script included)
-$rm = function (string $path) use (&$rm) {
-    if (is_link($path) || is_file($path)) return @unlink($path);
-    foreach (scandir($path) ?: [] as $e) if ($e !== '.' && $e !== '..') $rm("$path/$e");
-    return @rmdir($path);
-};
 $rm($src);
 $log(is_dir($src) ? 'Warning: could not fully delete public/_deploy' : 'Clone removed.');
 $log('Done.');
