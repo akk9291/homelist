@@ -123,7 +123,7 @@
                             </div>
                             <div class="bg-green-50 dark:bg-green-950/20 border border-green-100 dark:border-green-900/50 rounded-2xl p-5">
                                 <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Wallet Balance</span>
-                                <span class="text-3xl font-black text-slate-900 dark:text-white mt-1 block">₹{{ number_format($walletBalance, 2) }}</span>
+                                <span class="text-3xl font-black text-slate-900 dark:text-white mt-1 block">₹{{ \App\Models\Property::indianNumber($walletBalance) }}</span>
                             </div>
                         </div>
 
@@ -183,7 +183,7 @@
                                             <div>
                                                 <h3 class="font-bold text-slate-900 dark:text-white text-lg leading-tight line-clamp-1">{{ $prop->title }}</h3>
                                                 <p class="text-slate-400 text-xs mt-1">{{ $prop->address }}, {{ $prop->city?->name }}</p>
-                                                <span class="text-amber-500 font-black text-base mt-2 block">₹{{ number_format($prop->price) }}</span>
+                                                <span class="text-amber-500 font-black text-base mt-2 block">{{ $prop->price_label }}</span>
                                             </div>
                                             <div class="flex justify-between items-center border-t border-slate-50 dark:border-slate-700 pt-4 mt-2">
                                                 <button wire:click="loadEditProperty({{ $prop->id }})" class="text-xs font-bold text-slate-600 dark:text-slate-350 hover:text-amber-500 transition-colors">✏️ Edit Details</button>
@@ -331,7 +331,7 @@
                                             $groupName = $group ? $group->name : 'General Specifications';
                                         @endphp
                                         <div x-data="{ open: true }" class="border border-slate-100 dark:border-slate-750 rounded-2xl overflow-hidden bg-slate-50/30 dark:bg-slate-900/10">
-                                            <button type="button" @click="open = !open" class="w-full flex justify-between items-center px-5 py-4 bg-slate-100/50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-755 font-bold text-slate-900 dark:text-white text-sm">
+                                            <button type="button" @click="open = !open" class="w-full flex justify-between items-center px-5 py-4 bg-slate-100/50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-750 font-bold text-slate-900 dark:text-white text-sm">
                                                 <span>{{ $groupName }}</span>
                                                 <span x-show="open">▲</span>
                                                 <span x-show="!open">▼</span>
@@ -460,7 +460,7 @@
                                                                         Attached File: <a href="{{ $customFieldValues[$field->slug] }}" target="_blank" class="underline">View Attached File</a>
                                                                     </div>
                                                                 @endif
-                                                                <input type="file" wire:model="customFieldValues.{{ $field->slug }}" class="w-full bg-white dark:bg-slate-855 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs cursor-pointer text-slate-900 dark:text-white">
+                                                                <input type="file" wire:model="customFieldValues.{{ $field->slug }}" class="w-full bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs cursor-pointer text-slate-900 dark:text-white">
                                                             @elseif(in_array($field->field_type, ['multiple_file', 'multiple_image']))
                                                                 @if(isset($customFieldValues[$field->slug]) && is_array($customFieldValues[$field->slug]))
                                                                     <div class="mb-2 space-y-1">
@@ -473,7 +473,7 @@
                                                                         @endforeach
                                                                     </div>
                                                                 @endif
-                                                                <input type="file" multiple wire:model="customFieldValues.{{ $field->slug }}" class="w-full bg-white dark:bg-slate-855 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs cursor-pointer text-slate-900 dark:text-white">
+                                                                <input type="file" multiple wire:model="customFieldValues.{{ $field->slug }}" class="w-full bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs cursor-pointer text-slate-900 dark:text-white">
                                                             @endif
                                                             
                                                             @error('customFieldValues.' . $field->slug)
@@ -839,12 +839,18 @@
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
                                         <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">New Password</label>
-                                        <input type="password" wire:model="password" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white">
+                                        <div class="relative" x-data="{ show: false }">
+                                            <input type="password" :type="show ? 'text' : 'password'" wire:model="password" class="!pr-11 w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white">
+                                            <button type="button" @click="show = !show" class="password-toggle absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-primary-600 focus-visible:text-primary-600" :aria-label="show ? 'Hide password' : 'Show password'" :aria-pressed="show.toString()" tabindex="0"><svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg x-show="show" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 5.6A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.6C3.9 8.3 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+                                        </div>
                                         @error('password') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                                     </div>
                                     <div>
                                         <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Confirm New Password</label>
-                                        <input type="password" wire:model="password_confirmation" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white">
+                                        <div class="relative" x-data="{ show: false }">
+                                            <input type="password" :type="show ? 'text' : 'password'" wire:model="password_confirmation" class="!pr-11 w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white">
+                                            <button type="button" @click="show = !show" class="password-toggle absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-primary-600 focus-visible:text-primary-600" :aria-label="show ? 'Hide password' : 'Show password'" :aria-pressed="show.toString()" tabindex="0"><svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg x-show="show" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 5.6A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.6C3.9 8.3 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

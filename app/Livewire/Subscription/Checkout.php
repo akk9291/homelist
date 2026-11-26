@@ -101,6 +101,6 @@ class Checkout extends Component
 
     public function render()
     {
-        return view('livewire.subscription.checkout')->layout('layouts.app');
+        return view('livewire.subscription.checkout')->layout('layouts.app')->title('Checkout');
     }
 }

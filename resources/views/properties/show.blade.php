@@ -1,283 +1,446 @@
 @extends('layouts.app')
 
-@section('title', $property->seo?->meta_title ?: $property->title . ' - Homelist')
-@section('meta_description', $property->seo?->meta_description ?: Str::limit(strip_tags($property->description), 150))
-@section('meta_keywords', $property->seo?->keywords ?: 'property, home, buy, rent')
+@php $isRent = $property->status && Str::contains(Str::lower($property->status->name), ['rent', 'lease']); @endphp
+@php
+    $gallery = $property->galleryUrls();
+    // Many imported addresses already include the city and state; only append what's missing
+    $location = trim((string) $property->address);
+    foreach ([$property->city?->name, $property->state?->name] as $part) {
+        if ($part && stripos($location, $part) === false) {
+            $location = trim($location . ', ' . $part, ', ');
+        }
+    }
+    $perSqft = ($property->area > 0 && $property->price > 0) ? \App\Models\Property::indianNumber($property->price / $property->area) : null;
+    $isSaved = auth()->check() && auth()->user()->favoriteProperties->contains($property->id);
+    $inCompare = in_array($property->id, array_map('intval', session('compare_list', [])), true);
+    $agentUser = $property->agent;
+    $agentProfile = $agentUser?->agent;
+    $rawPhone = $agentProfile?->phone ?: ($settings->contact_whatsapp ?: $settings->contact_phone);
+    $cleanPhone = preg_replace('/[^0-9]/', '', (string) $rawPhone);
+    $waText = 'Hello, I am interested in "' . $property->title . '" (' . $property->price_label . ') on ' . ($settings->site_name ?? 'Homelist') . ': ' . url()->current();
+    $specs = array_filter([
+        'Property type' => $property->type?->name,
+        'Listed for' => $property->status?->name,
+        'Bedrooms' => $property->bedrooms,
+        'Bathrooms' => $property->bathrooms,
+        'Built-up area' => $property->area ? number_format($property->area) . ' sq ft' : null,
+        'Price per sq ft' => $perSqft ? '₹' . $perSqft : null,
+        'Facing' => $property->facing,
+        'Furnishing' => $property->furnishing,
+        'Ownership' => $property->ownership,
+        'Listed on' => $property->published_at?->format('j M Y'),
+    ], fn ($v) => $v !== null && $v !== '' && $v !== 0);
+@endphp
+
+@php
+    $siteName = $settings->site_name ?? 'Homelist';
+    $cityName = $property->city?->name;
+    $typeName = $property->type?->name;
+    $statusPhrase = $property->status ? \App\Support\SeoUrl::statusPhrase($property->status->name) : null;
+    // Auto title: "{listing title} - ₹85 L"; admin SEO tab overrides it
+    $autoTitle = Str::limit($property->title, 70, '') . ($property->price > 0 ? ' - ' . $property->price_label : '');
+    $seoTitle = $property->seo?->meta_title ?: $autoTitle;
+    // Auto description from the facts buyers search for
+    $facts = collect([
+        $property->bedrooms ? $property->bedrooms . ' BHK' : null,
+        $typeName ? Str::lower($typeName) . ' property' : 'property',
+        $statusPhrase,
+        $location ? 'in ' . $location : null,
+    ])->filter()->implode(' ');
+    $extras = collect([
+        $property->price > 0 ? 'Price ' . $property->price_label . ($perSqft ? ' (₹' . $perSqft . '/sq ft)' : '') : null,
+        $property->area ? number_format($property->area) . ' sq ft' : null,
+        $property->furnishing,
+        $property->facing ? $property->facing . ' facing' : null,
+        $property->amenities->count() ? $property->amenities->count() . ' amenities' : null,
+    ])->filter()->implode(', ');
+    $autoDescription = Str::limit(Str::ucfirst($facts) . '. ' . ($extras ? $extras . '. ' : '') . 'Photos, details and direct agent contact on ' . $siteName . '.', 158);
+    $seoDescription = $property->seo?->meta_description ?: $autoDescription;
+    $seoKeywords = $property->seo?->keywords ?: collect([$property->bedrooms ? $property->bedrooms . ' bhk' : null, $typeName ? Str::lower($typeName) . ' property' : null, $cityName ? 'property in ' . Str::lower($cityName) : null, $statusPhrase && $cityName ? 'property ' . $statusPhrase . ' in ' . Str::lower($cityName) : null])->filter()->implode(', ');
+    // Breadcrumbs point at the SEO landing pages
+    $crumbs = [['name' => 'Home', 'url' => route('home')]];
+    if ($property->city_id) {
+        $crumbs[] = ['name' => 'Property in ' . $cityName, 'url' => \App\Support\SeoUrl::listing($property->city_id)];
+        if ($property->property_type_id) {
+            $crumbs[] = ['name' => \App\Support\SeoUrl::heading($cityName, $typeName, null), 'url' => \App\Support\SeoUrl::listing($property->city_id, $property->property_type_id)];
+        }
+    } else {
+        $crumbs[] = ['name' => 'Properties', 'url' => route('properties.index')];
+    }
+    $crumbs[] = ['name' => Str::limit($property->title, 60), 'url' => route('properties.show', $property->slug)];
+@endphp
+
+@section('title', $seoTitle . ' | ' . $siteName)
+@section('meta_description', $seoDescription)
+@section('canonical', route('properties.show', $property->slug))
+@section('og_type', 'article')
+@section('og_image', $property->coverUrl('large'))
+
+@push('head')
+    <meta name="keywords" content="{{ $seoKeywords }}">
+    @if($property->published_at)<meta property="article:published_time" content="{{ $property->published_at->toAtomString() }}">@endif
+    <meta property="article:modified_time" content="{{ optional($property->updated_at)->toAtomString() }}">
+@endpush
 
 @section('content')
-<!-- Schema.org JSON-LD Real Estate Markup -->
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@@type": "RealEstateAgent",
-  "name": "Homelist Portal",
-  "image": "{{ $property->getFirstMediaUrl('featured') ?: $property->featured_image }}",
-  "telephone": "+91 98265 23333",
-  "url": "{{ url('/') }}",
-  "priceRange": "INR",
-  "address": {
-    "@@type": "PostalAddress",
-    "streetAddress": "{{ $property->address }}",
-    "addressLocality": "{{ $property->city?->name }}",
-    "addressRegion": "{{ $property->state?->name }}",
-    "addressCountry": "IN"
-  }
-}
-</script>
+@php
+    $residential = $property->bedrooms || in_array(Str::lower((string) $typeName), ['residential', 'farm house', 'hostel building']);
+    $place = array_filter([
+        '@type' => $residential ? 'Residence' : 'Place',
+        'name' => $property->title,
+        'address' => array_filter([
+            '@type' => 'PostalAddress',
+            'streetAddress' => $property->address,
+            'addressLocality' => $cityName,
+            'addressRegion' => $property->state?->name,
+            'addressCountry' => 'IN',
+        ]),
+        'geo' => ($property->latitude && $property->longitude) ? ['@type' => 'GeoCoordinates', 'latitude' => (float) $property->latitude, 'longitude' => (float) $property->longitude] : null,
+        'floorSize' => $property->area ? ['@type' => 'QuantitativeValue', 'value' => (int) $property->area, 'unitCode' => 'FTK'] : null,
+        'numberOfRooms' => $property->bedrooms ?: null,
+        'numberOfBathroomsTotal' => $property->bathrooms ?: null,
+        'amenityFeature' => $property->amenities->count() ? $property->amenities->map(fn ($a) => ['@type' => 'LocationFeatureSpecification', 'name' => $a->name, 'value' => true])->values()->all() : null,
+    ]);
+    $listingLd = array_filter([
+        '@type' => 'RealEstateListing',
+        'name' => $property->title,
+        'description' => $seoDescription,
+        'url' => route('properties.show', $property->slug),
+        'image' => array_values(array_filter($gallery, fn ($u) => !str_contains($u, 'images.unsplash.com'))) ?: null,
+        'datePosted' => optional($property->published_at)->toDateString(),
+        'dateModified' => optional($property->updated_at)->toAtomString(),
+        'offers' => $property->price > 0 ? array_filter([
+            '@type' => 'Offer',
+            'price' => (float) $property->price,
+            'priceCurrency' => 'INR',
+            'availability' => 'https://schema.org/InStock',
+            'businessFunction' => Str::contains(Str::lower((string) $property->status?->name), ['rent', 'p.g', 'pg']) ? 'https://purl.org/goodrelations/v1#LeaseOut' : 'https://purl.org/goodrelations/v1#Sell',
+            'seller' => $agentUser ? ['@type' => 'RealEstateAgent', 'name' => $agentUser->name, 'url' => route('agents.show', $agentUser->id)] : null,
+        ]) : null,
+        'about' => $place,
+    ]);
+    $breadcrumbLd = ['@type' => 'BreadcrumbList', 'itemListElement' => collect($crumbs)->values()->map(fn ($c, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $c['name'], 'item' => $c['url']])->all()];
+@endphp
+<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@@graph' => [$listingLd, $breadcrumbLd]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <!-- Header Title & Price -->
-    <div class="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
-        <div>
-            <div class="flex items-center gap-2 mb-3">
-                <span class="bg-primary-100 text-primary-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">{{ $property->type?->name }}</span>
-                <span class="bg-slate-100 text-slate-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">{{ $property->status?->name }}</span>
-            </div>
-            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-darkslate mb-2">{{ $property->title }}</h1>
-            <p class="text-slate-500 flex items-center gap-1">
-                <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                {{ $property->address }}
-            </p>
-        </div>
-        <div class="text-left md:text-right flex flex-col items-start md:items-end gap-3">
-            <div>
-                <span class="text-slate-400 text-sm font-semibold uppercase tracking-wider block mb-1">Asking Price</span>
-                <span class="text-3xl font-black text-primary-600">₹{{ number_format($property->price) }}</span>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <a href="{{ route('properties.brochure', $property->slug) }}" target="_blank" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition-all">
-                    <svg class="w-3.5 h-3.5 text-slate-950" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    <span>Download Brochure</span>
-                </a>
-                <a href="{{ route('wishlist.toggle', $property->id) }}" class="border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 transition-colors">
-                    @if(auth()->check() && auth()->user()->favoriteProperties->contains($property->id))
-                        ❤️ Wishlisted
-                    @else
-                        🤍 Wishlist
-                    @endif
-                </a>
-                <a href="{{ route('compare.add', $property->id) }}" class="border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 transition-colors">
-                    ➕ Compare
-                </a>
-            </div>
-        </div>
-    </div>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 lg:pb-0"
+     x-data="{ viewer: false, idx: 0, photos: @js($gallery),
+               open(i) { this.idx = i; this.viewer = true; document.body.style.overflow = 'hidden'; },
+               close() { this.viewer = false; document.body.style.overflow = ''; },
+               next() { this.idx = (this.idx + 1) % this.photos.length; },
+               prev() { this.idx = (this.idx - 1 + this.photos.length) % this.photos.length; } }"
+     @keydown.escape.window="close()" @keydown.arrow-right.window="viewer && next()" @keydown.arrow-left.window="viewer && prev()">
 
-    <!-- Gallery Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12 rounded-3xl overflow-hidden shadow-sm">
-        <!-- Main Featured Image -->
-        <div class="md:col-span-2 aspect-[4/3] relative group bg-slate-100">
-            <img src="{{ $property->getFirstMediaUrl('featured', 'large') ?: ($property->featured_image ?: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80') }}" 
-                 alt="Featured Image" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500">
-        </div>
-        
-        <!-- Gallery Sidebar Grid -->
-        <div class="grid grid-cols-2 md:grid-cols-1 gap-4 h-full">
-            @php $gallery = $property->getMedia('gallery')->take(2); @endphp
-            @foreach($gallery as $media)
-                <div class="aspect-[4/3] bg-slate-100 overflow-hidden relative group">
-                    <img src="{{ $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl() }}" alt="Gallery Image" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                </div>
+    <nav class="text-sm text-[#6B7A74] mb-5" aria-label="Breadcrumb">
+        <ol class="flex flex-wrap gap-x-1.5">
+            @foreach($crumbs as $crumb)
+                @continue($loop->last)
+                <li><a href="{{ $crumb['url'] }}" class="hover:text-neem">{{ $crumb['name'] }}</a>@unless($loop->remaining === 1)<span aria-hidden="true" class="ml-1.5">/</span>@endunless</li>
             @endforeach
-            
-            <!-- Fallback placeholders if gallery is empty -->
-            @if(count($gallery) == 0)
-                <div class="aspect-[4/3] bg-slate-100 overflow-hidden relative">
-                    <img src="https://images.unsplash.com/photo-1513584684374-8bab748fbf90?auto=format&fit=crop&w=600&q=80" alt="Placeholder 1" class="w-full h-full object-cover">
-                </div>
-                <div class="aspect-[4/3] bg-slate-100 overflow-hidden relative">
-                    <img src="https://images.unsplash.com/photo-1502005229762-fc1b2b812ca5?auto=format&fit=crop&w=600&q=80" alt="Placeholder 2" class="w-full h-full object-cover">
-                </div>
-            @endif
+        </ol>
+    </nav>
+
+    {{-- Photos --}}
+    @php $photoCount = count($gallery); @endphp
+    @if($photoCount >= 3)
+        <div class="grid grid-cols-4 grid-rows-2 gap-2 h-[280px] sm:h-[420px] lg:h-[520px] rounded-2xl overflow-hidden">
+            <button type="button" @click="open(0)" class="col-span-4 sm:col-span-3 row-span-2 relative bg-mist group" aria-label="Open photo viewer">
+                <img src="{{ $gallery[0] }}" alt="{{ $property->title }}" fetchpriority="high" class="w-full h-full object-cover group-hover:opacity-95">
+            </button>
+            @foreach(array_slice($gallery, 1, 2) as $i => $url)
+                <button type="button" @click="open({{ $i + 1 }})" class="hidden sm:block relative bg-mist group" aria-label="Open photo {{ $i + 2 }}">
+                    <img src="{{ $url }}" alt="{{ $property->title }} - photo {{ $i + 2 }}" loading="lazy" class="w-full h-full object-cover group-hover:opacity-95">
+                    @if($i === 1 && $photoCount > 3)
+                        <span class="absolute inset-0 bg-neem/60 text-white font-semibold flex items-center justify-center">+{{ $photoCount - 3 }} photos</span>
+                    @endif
+                </button>
+            @endforeach
         </div>
+    @elseif($photoCount === 2)
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 h-[280px] sm:h-[460px] rounded-2xl overflow-hidden">
+            @foreach($gallery as $i => $url)
+                <button type="button" @click="open({{ $i }})" class="relative bg-mist group {{ $i ? 'hidden sm:block' : '' }}" aria-label="Open photo {{ $i + 1 }}">
+                    <img src="{{ $url }}" alt="{{ $property->title }}{{ $i ? ' - photo ' . ($i + 1) : '' }}" fetchpriority="{{ $i ? 'auto' : 'high' }}" class="w-full h-full object-cover group-hover:opacity-95">
+                </button>
+            @endforeach
+        </div>
+    @else
+        {{-- One photo: show it whole on a blurred copy of itself, so portrait images and posters aren't cropped --}}
+        <button type="button" @click="open(0)" class="relative block w-full h-[280px] sm:h-[460px] rounded-2xl overflow-hidden bg-neem group" aria-label="Open photo">
+            <img src="{{ $gallery[0] }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60">
+            <img src="{{ $gallery[0] }}" alt="{{ $property->title }}" fetchpriority="high" class="relative mx-auto h-full w-auto max-w-full object-contain">
+        </button>
+    @endif
+    @if(count($gallery) > 1)
+        <button type="button" @click="open(0)" class="mt-3 text-sm font-semibold text-primary-600 hover:underline">View all {{ count($gallery) }} photos</button>
+    @endif
+
+    {{-- Photo viewer --}}
+    <div x-show="viewer" x-cloak x-transition.opacity class="fixed inset-0 z-[70] bg-neem-900/95 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Photos">
+        <button type="button" @click="close()" class="absolute top-4 right-4 text-white p-2" aria-label="Close">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <template x-if="photos.length > 1">
+            <button type="button" @click="prev()" class="absolute left-2 sm:left-6 text-white p-3 bg-white/10 hover:bg-white/20 rounded-full" aria-label="Previous photo">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m15 5-7 7 7 7"/></svg>
+            </button>
+        </template>
+        <img :src="photos[idx]" :alt="@js($property->title) + ' - photo ' + (idx + 1)" class="max-h-[85vh] max-w-full rounded-lg object-contain">
+        <template x-if="photos.length > 1">
+            <button type="button" @click="next()" class="absolute right-2 sm:right-6 text-white p-3 bg-white/10 hover:bg-white/20 rounded-full" aria-label="Next photo">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m9 5 7 7-7 7"/></svg>
+            </button>
+        </template>
+        <p class="absolute bottom-4 inset-x-0 text-center text-white/80 text-sm tabular" x-text="(idx + 1) + ' / ' + photos.length"></p>
     </div>
 
-    <!-- Layout Columns -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
-        <!-- Left Column: Details -->
-        <div class="lg:col-span-2 space-y-12">
-            <!-- Quick Summary -->
-            <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm grid grid-cols-3 gap-6 text-center">
-                <div>
-                    <span class="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">Bedrooms</span>
-                    <span class="text-xl font-bold text-darkslate">{{ $property->bedrooms ?: '0' }}</span>
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10 lg:gap-14 mt-8">
+        <div class="min-w-0">
+            {{-- Title block --}}
+            <div class="pb-8 border-b border-mist">
+                <div class="flex flex-wrap gap-2 mb-3">
+                    @if($property->status)<span class="bg-primary-50 text-primary-700 text-sm font-semibold px-2.5 py-1 rounded-md">{{ $property->status->name }}</span>@endif
+                    @if($property->featured)<span class="bg-amber-500 text-neem text-sm font-bold px-2.5 py-1 rounded-md">Featured</span>@endif
                 </div>
-                <div class="border-l border-r border-slate-100">
-                    <span class="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">Bathrooms</span>
-                    <span class="text-xl font-bold text-darkslate">{{ $property->bathrooms ?: '0' }}</span>
+                <h1 class="font-display text-3xl sm:text-[42px] leading-tight font-bold text-neem">{{ $property->title }}</h1>
+                @if($location)
+                    <p class="mt-2 text-[#6B7A74] flex items-start gap-1.5">
+                        <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+                        {{ $location }}
+                    </p>
+                @endif
+
+                <div class="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
+                    <div>
+                        <p class="font-display text-4xl font-bold text-neem tabular leading-none">{{ $property->price_label }}</p>
+                        @if($property->price > 0)<p class="mt-1.5 text-sm text-[#6B7A74] tabular">{{ $property->price_full }}@if($perSqft) · ₹{{ $perSqft }} per sq ft @endif</p>@endif
+                        @php
+                            $emiEstimate = null;
+                            if (!$isRent && $property->price >= 500000) {
+                                $loanAmt = $property->price * 0.8; $mr = 8.5 / 1200; $nm = 240; $ff = pow(1 + $mr, $nm);
+                                $emiEstimate = (int) round($loanAmt * $mr * $ff / ($ff - 1));
+                            }
+                        @endphp
+                        @if($emiEstimate)
+                            <a href="#emi" class="mt-2 inline-flex items-center gap-1.5 text-sm text-primary-600 font-semibold hover:underline">
+                                EMI about <span class="tabular">₹{{ \App\Models\Property::indianNumber($emiEstimate) }}</span>/month · Calculate
+                            </a>
+                        @endif
+                    </div>
+                    <div class="flex flex-wrap gap-x-6 gap-y-2 text-neem">
+                        @if($property->bedrooms)<p><span class="font-display text-2xl font-bold tabular">{{ $property->bedrooms }}</span> bed</p>@endif
+                        @if($property->bathrooms)<p><span class="font-display text-2xl font-bold tabular">{{ $property->bathrooms }}</span> bath</p>@endif
+                        @if($property->area)<p><span class="font-display text-2xl font-bold tabular">{{ number_format($property->area) }}</span> sq ft</p>@endif
+                    </div>
                 </div>
-                <div>
-                    <span class="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">Area</span>
-                    <span class="text-xl font-bold text-darkslate">{{ number_format($property->area ?: 0) }} Sq Ft</span>
+
+                <div class="mt-6 flex flex-wrap gap-2">
+                    <a href="{{ route('wishlist.toggle', $property->id) }}" class="btn-ghost {{ $isSaved ? '!text-red-600 !border-red-200' : '' }}">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isSaved ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2"><path stroke-linejoin="round" d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+                        {{ $isSaved ? 'Saved' : 'Save' }}
+                    </a>
+                    @if($inCompare)
+                        <a href="{{ route('compare') }}" class="btn-ghost">In compare list</a>
+                    @else
+                        <a href="{{ route('compare.add', $property->id) }}" class="btn-ghost">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg>
+                            Compare
+                        </a>
+                    @endif
+                    <a href="{{ route('properties.brochure', $property->slug) }}" target="_blank" rel="noopener" class="btn-ghost">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+                        Brochure
+                    </a>
+                    <button type="button" class="btn-ghost" x-data="{ copied: false }"
+                            @click="navigator.share ? navigator.share({ title: @js($property->title), url: location.href }).catch(() => {}) : navigator.clipboard.writeText(location.href).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4M18 5a2 2 0 1 1 0 .01M6 12a2 2 0 1 1 0 .01M18 19a2 2 0 1 1 0 .01"/></svg>
+                        <span x-text="copied ? 'Link copied' : 'Share'">Share</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Description -->
-            <div>
-                <h3 class="text-xl font-bold text-darkslate mb-4">Property Description</h3>
-                <div class="prose max-w-none text-slate-600 leading-relaxed">
-                    {!! $property->description ?: 'No description provided.' !!}
+            {{-- Description --}}
+            <section class="py-8 border-b border-mist">
+                <h2 class="font-display text-2xl font-bold text-neem mb-4">About this property</h2>
+                <div class="prose max-w-[70ch] text-[#3D4A45] leading-relaxed [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5">
+                    {!! $property->description ?: '<p>The agent hasn\'t added a description yet. Send an inquiry to ask for details.</p>' !!}
                 </div>
-            </div>
+            </section>
 
-            <!-- Details List -->
-            <div>
-                <h3 class="text-xl font-bold text-darkslate mb-4">Property Specifications</h3>
-                <div class="grid grid-cols-2 gap-4 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
-                    <div class="flex justify-between border-b border-slate-50 pb-2">
-                        <span class="text-slate-400 font-medium">Facing:</span>
-                        <span class="font-semibold text-darkslate">{{ $property->facing ?: 'N/A' }}</span>
-                    </div>
-                    <div class="flex justify-between border-b border-slate-50 pb-2">
-                        <span class="text-slate-400 font-medium">Furnishing:</span>
-                        <span class="font-semibold text-darkslate">{{ $property->furnishing ?: 'N/A' }}</span>
-                    </div>
-                    <div class="flex justify-between border-b border-slate-50 pb-2">
-                        <span class="text-slate-400 font-medium">Ownership:</span>
-                        <span class="font-semibold text-darkslate">{{ $property->ownership ?: 'N/A' }}</span>
-                    </div>
-                    <div class="flex justify-between border-b border-slate-50 pb-2">
-                        <span class="text-slate-400 font-medium">Views:</span>
-                        <span class="font-semibold text-darkslate">{{ $property->views }}</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Amenities -->
-            <div>
-                <h3 class="text-xl font-bold text-darkslate mb-4">Amenities & Features</h3>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
-                    @forelse($property->amenities as $amenity)
-                        <div class="flex items-center gap-2.5 text-slate-700">
-                            <span class="w-6 h-6 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center text-xs">✓</span>
-                            <span class="text-sm font-medium">{{ $amenity->name }}</span>
+            {{-- Specs --}}
+            <section class="py-8 border-b border-mist">
+                <h2 class="font-display text-2xl font-bold text-neem mb-4">Details</h2>
+                <dl class="grid sm:grid-cols-2 gap-x-10">
+                    @foreach($specs as $label => $value)
+                        <div class="flex justify-between gap-4 py-3 border-b border-mist/70">
+                            <dt class="text-[#6B7A74]">{{ $label }}</dt>
+                            <dd class="font-semibold text-neem text-right tabular">{{ $value }}</dd>
                         </div>
-                    @empty
-                        <div class="text-slate-400 col-span-full">No amenities listed.</div>
-                    @endforelse
-                </div>
-            </div>
+                    @endforeach
+                </dl>
+            </section>
 
-            <!-- Floor Plans -->
-            @if($property->floorPlans->count() > 0)
-                <div>
-                    <h3 class="text-xl font-bold text-darkslate mb-4">Floor Plans</h3>
-                    <div class="space-y-4">
+            {{-- Amenities --}}
+            @if($property->amenities->count())
+                <section class="py-8 border-b border-mist">
+                    <h2 class="font-display text-2xl font-bold text-neem mb-4">Amenities</h2>
+                    <ul class="grid grid-cols-2 sm:grid-cols-3 gap-y-3 gap-x-6">
+                        @foreach($property->amenities as $amenity)
+                            <li class="flex items-center gap-2.5 text-neem">
+                                <svg class="w-5 h-5 text-primary-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                                {{ $amenity->name }}
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            {{-- Floor plans --}}
+            @if($property->floorPlans->count())
+                <section class="py-8 border-b border-mist">
+                    <h2 class="font-display text-2xl font-bold text-neem mb-4">Floor plans</h2>
+                    <div class="divide-y divide-mist border border-mist rounded-[14px] bg-white">
                         @foreach($property->floorPlans as $plan)
-                            <div class="bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6" x-data="{ open: false }">
-                                <div class="space-y-1">
-                                    <h4 class="font-bold text-darkslate text-lg">{{ $plan->name }}</h4>
-                                    <div class="flex flex-wrap gap-4 text-sm text-slate-500 font-medium">
-                                        <span>Size: {{ $plan->size ? $plan->size . ' Sq Ft' : 'N/A' }}</span>
-                                        <span>Beds: {{ $plan->bedrooms ?: '0' }}</span>
-                                        <span>Baths: {{ $plan->bathrooms ?: '0' }}</span>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-4">
-                                    @if($plan->price)
-                                        <span class="font-extrabold text-primary-600 text-lg">₹{{ number_format($plan->price) }}</span>
-                                    @endif
-                                    <button @click="open = !open" class="text-slate-500 hover:text-primary-600 font-semibold text-sm flex items-center gap-1">
-                                        View Details
-                                        <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                                    </button>
-                                </div>
-                                <div class="w-full border-t border-slate-100 pt-4 mt-4 text-slate-600 text-sm col-span-full" x-show="open" x-collapse>
-                                    <p class="mb-4">{{ $plan->description }}</p>
+                            <div x-data="{ open: {{ $loop->first ? 'true' : 'false' }} }">
+                                <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-left">
+                                    <span>
+                                        <span class="block font-semibold text-neem">{{ $plan->name }}</span>
+                                        <span class="text-sm text-[#6B7A74] tabular">
+                                            {{ collect([$plan->size ? number_format($plan->size) . ' sq ft' : null, $plan->bedrooms ? $plan->bedrooms . ' bed' : null, $plan->bathrooms ? $plan->bathrooms . ' bath' : null])->filter()->implode(' / ') }}
+                                        </span>
+                                    </span>
+                                    <span class="flex items-center gap-4">
+                                        @if($plan->price)<span class="font-display font-bold text-neem tabular">{{ \App\Models\Property::shortInr((float) $plan->price) }}</span>@endif
+                                        <svg class="w-5 h-5 text-[#6B7A74] transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m6 9 6 6 6-6"/></svg>
+                                    </span>
+                                </button>
+                                <div x-show="open" x-cloak class="px-5 pb-5 text-[#3D4A45]">
+                                    @if($plan->description)<p class="mb-4">{{ $plan->description }}</p>@endif
                                     @if($plan->image)
-                                        <img src="{{ asset('storage/' . $plan->image) }}" alt="{{ $plan->name }}" class="max-w-md w-full rounded-2xl border border-slate-200">
+                                        <img src="{{ asset('storage/' . $plan->image) }}" alt="{{ $plan->name }} floor plan" loading="lazy" class="max-w-xl w-full rounded-lg border border-mist">
                                     @endif
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                </div>
+                </section>
             @endif
 
-            <!-- Loan & EMI Calculator -->
-            <div class="mt-12">
-                <livewire:loan-calculator :price="$property->price" />
-            </div>
+            @if($property->latitude && $property->longitude)
+                <section class="py-8 border-b border-mist">
+                    <h2 class="font-display text-2xl font-bold text-neem mb-4">Location</h2>
+                    <div class="aspect-[16/9] rounded-[14px] overflow-hidden border border-mist bg-mist">
+                        <iframe title="Map of {{ $property->title }}" class="w-full h-full" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+                                src="https://maps.google.com/maps?q={{ $property->latitude }},{{ $property->longitude }}&z=15&output=embed"></iframe>
+                    </div>
+                </section>
+            @endif
 
-            <!-- Reviews & Ratings -->
-            <div class="mt-12">
+            @if(!$isRent && $property->price >= 100000)
+                <section class="py-8 border-b border-mist" id="emi">
+                    @include('partials.emi-widget', ['price' => $property->price])
+                </section>
+            @endif
+
+            <section class="py-8">
                 <livewire:property-reviews :property-id="$property->id" />
-            </div>
+            </section>
         </div>
 
-        <!-- Right Column: Sidebar -->
-        <div class="space-y-8">
-            <!-- Agent Card -->
-            <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm text-center">
-                <h3 class="text-lg font-bold text-darkslate mb-6">Listing Agent</h3>
-                @if($property->agent)
-                    <div class="mb-4">
-                        <img src="{{ $property->agent->agent?->photo ? asset('storage/' . $property->agent->agent->photo) : 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80' }}" 
-                             alt="{{ $property->agent->name }}" class="w-24 h-24 rounded-full object-cover mx-auto shadow-md">
-                    </div>
-                    <h4 class="font-bold text-lg text-darkslate mb-1 flex items-center justify-center gap-1.5">
-                        <a href="{{ route('agents.show', $property->agent->id) }}" class="hover:text-primary-600 transition-colors">{{ $property->agent->name }}</a>
-                        @if($property->agent->agent?->is_verified || $property->agent->agent?->kyc_status === 'verified')
-                            <span class="inline-flex items-center text-blue-500" title="Verified RERA Agent">
-                                <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-                            </span>
-                        @endif
-                    </h4>
-                    <p class="text-slate-400 text-sm mb-4">
-                        @if($property->agent->agent?->is_verified || $property->agent->agent?->kyc_status === 'verified')
-                            <span class="text-blue-600 font-semibold text-xs bg-blue-50 px-2 py-0.5 rounded-md">✔ Verified Partner Agent</span>
+        {{-- Sidebar: contact --}}
+        <aside class="lg:sticky lg:top-24 self-start space-y-4" id="inquiry">
+            <div class="bg-white border border-mist rounded-[14px] p-6">
+                @if($agentUser)
+                    <div class="flex items-center gap-4 pb-5 border-b border-mist">
+                        @if($agentProfile?->photo)
+                            <img src="{{ asset('storage/' . $agentProfile->photo) }}" alt="" class="w-14 h-14 rounded-full object-cover">
                         @else
-                            Licensed Real Estate Agent
+                            <span class="w-14 h-14 rounded-full bg-primary-100 text-primary-700 font-display font-bold text-xl flex items-center justify-center" aria-hidden="true">{{ Str::upper(Str::substr($agentUser->name, 0, 1)) }}</span>
                         @endif
-                    </p>
-                    <p class="text-slate-500 text-xs italic line-clamp-3 mb-6">"{{ $property->agent->agent?->about ?: 'Ready to assist you in finding your perfect property matching your requirements.' }}"</p>
-                    
-                    @php
-                        $rawPhone = $property->agent->agent?->phone ?: ($settings->contact_whatsapp ?: $settings->contact_phone);
-                        $cleanPhone = preg_replace('/[^0-9]/', '', $rawPhone);
-                        $waText = "Hello! I am interested in property: " . $property->title . " (₹" . number_format($property->price) . "). " . url()->current();
-                    @endphp
-
-                    <div class="space-y-2">
-                        @if($cleanPhone)
-                            <a href="https://wa.me/{{ $cleanPhone }}?text={{ urlencode($waText) }}" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all">
-                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                                <span>WhatsApp Agent</span>
-                            </a>
-                        @endif
-                        <a href="{{ route('agents.show', $property->agent->id) }}" class="inline-block text-primary-600 hover:text-primary-700 font-semibold text-xs py-1">View All Listings →</a>
+                        <div class="min-w-0">
+                            <p class="text-sm text-[#6B7A74]">Listed by</p>
+                            <a href="{{ route('agents.show', $agentUser->id) }}" class="font-semibold text-neem hover:text-primary-600 truncate block">{{ $agentUser->name }}</a>
+                            @if($agentProfile?->is_verified || $agentProfile?->kyc_status === 'verified')
+                                <p class="text-xs font-semibold text-primary-600">Verified agent</p>
+                            @endif
+                        </div>
                     </div>
-                @else
-                    <p class="text-slate-400">Independent Owner/Agent</p>
                 @endif
-            </div>
 
-            <!-- Inquiry Form -->
-            <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
-                <h3 class="text-lg font-bold text-darkslate mb-6">Inquire About Property</h3>
-                <form action="{{ route('properties.inquiry') }}" method="POST" class="space-y-4">
+                @if($cleanPhone)
+                    <div class="grid grid-cols-2 gap-2 py-5 border-b border-mist">
+                        <a href="https://wa.me/{{ $cleanPhone }}?text={{ urlencode($waText) }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1FBE5B] text-white font-semibold rounded-[10px] py-3">
+                            WhatsApp
+                        </a>
+                        <a href="tel:+{{ $cleanPhone }}" class="btn-ghost">Call</a>
+                    </div>
+                @endif
+
+                <form action="{{ route('properties.inquiry') }}" method="POST" class="pt-5 space-y-3">
                     @csrf
+                    <h2 class="font-display text-xl font-bold text-neem">Ask about this property</h2>
                     <input type="hidden" name="property_id" value="{{ $property->id }}">
-                    
                     <div>
-                        <input type="text" name="name" placeholder="Your Name" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary-500 transition-colors">
+                        <label for="i-name" class="field-label">Name</label>
+                        <input id="i-name" type="text" name="name" value="{{ old('name', auth()->user()?->name) }}" required autocomplete="name" class="field @error('name') !border-red-400 @enderror">
+                        @error('name')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <input type="email" name="email" placeholder="Your Email" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary-500 transition-colors">
+                        <label for="i-phone" class="field-label">Phone</label>
+                        <input id="i-phone" type="tel" name="phone" value="{{ old('phone') }}" required autocomplete="tel" placeholder="+91" class="field @error('phone') !border-red-400 @enderror">
+                        @error('phone')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <input type="tel" name="phone" placeholder="Your Phone Number" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary-500 transition-colors">
+                        <label for="i-email" class="field-label">Email</label>
+                        <input id="i-email" type="email" name="email" value="{{ old('email', auth()->user()?->email) }}" required autocomplete="email" class="field @error('email') !border-red-400 @enderror">
+                        @error('email')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <textarea name="message" placeholder="I am interested in this property and would like more information..." required rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary-500 transition-colors"></textarea>
+                        <label for="i-message" class="field-label">Message</label>
+                        <textarea id="i-message" name="message" rows="4" required class="field @error('message') !border-red-400 @enderror">{{ old('message', 'Hi, I\'m interested in this property. Is it still available, and when can I visit?') }}</textarea>
+                        @error('message')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
-
-                    <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3.5 rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2">
-                        Submit Inquiry
-                    </button>
+                    <button type="submit" class="btn-primary w-full">Send inquiry</button>
+                    <p class="text-xs text-[#6B7A74]">The agent gets your details and replies by phone or email.</p>
                 </form>
             </div>
-        </div>
+        </aside>
     </div>
+
+    @if($similarProperties->count())
+        <section class="pt-16">
+            <h2 class="font-display text-3xl font-bold text-neem mb-6">Similar properties</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach($similarProperties as $similar)
+                    <div class="flex">@include('properties._card', ['property' => $similar])</div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+</div>
+
+@if($property->city_id)
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        <h2 class="font-display text-2xl font-bold text-neem mb-4">Explore more in {{ $cityName }}</h2>
+        <ul class="flex flex-wrap gap-2">
+            @if($property->property_type_id)
+                <li><a href="{{ \App\Support\SeoUrl::listing($property->city_id, $property->property_type_id, $property->property_status_id) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">{{ \App\Support\SeoUrl::heading($cityName, $typeName, $property->status?->name) }}</a></li>
+                <li><a href="{{ \App\Support\SeoUrl::listing($property->city_id, $property->property_type_id) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">{{ \App\Support\SeoUrl::heading($cityName, $typeName, null) }}</a></li>
+            @endif
+            @if($property->property_status_id)
+                <li><a href="{{ \App\Support\SeoUrl::listing($property->city_id, null, $property->property_status_id) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">{{ \App\Support\SeoUrl::heading($cityName, null, $property->status?->name) }}</a></li>
+            @endif
+            <li><a href="{{ \App\Support\SeoUrl::listing($property->city_id) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">All property in {{ $cityName }}</a></li>
+        </ul>
+    </section>
+@endif
+
+{{-- Mobile contact bar --}}
+<div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist px-4 py-3 flex items-center gap-3 pr-24">
+    <div class="min-w-0">
+        <p class="font-display text-xl font-bold text-neem tabular leading-none">{{ $property->price_label }}</p>
+        <p class="text-xs text-[#6B7A74] truncate">{{ $property->title }}</p>
+    </div>
+    <a href="#inquiry" class="btn-primary ml-auto !py-2.5 shrink-0">Contact</a>
 </div>
 @endsection

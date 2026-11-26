@@ -124,6 +124,6 @@ class Dashboard extends Component
             'inquiries' => $inquiries,
             'payments' => $payments,
             'agent' => $user->agent,
-        ])->layout('layouts.app');
+        ])->layout('layouts.app')->title('My dashboard');
     }
 }

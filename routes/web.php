@@ -4,7 +4,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\AgentController;
+use App\Http\Controllers\AgentDirectoryController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\LegacyRedirectController;
 use App\Http\Controllers\Auth\GoogleController;
 
 use App\Livewire\Auth\Login;
@@ -27,13 +31,22 @@ Route::get('/properties', [PropertyController::class, 'index'])->name('propertie
 Route::get('/properties/{slug}/brochure', [PropertyController::class, 'brochure'])->name('properties.brochure');
 Route::get('/properties/{slug}', [PropertyController::class, 'show'])->name('properties.show');
 Route::get('/search', [PropertyController::class, 'search'])->name('properties.search');
-Route::post('/inquiry', [PropertyController::class, 'inquiry'])->name('properties.inquiry');
+Route::post('/inquiry', [PropertyController::class, 'inquiry'])->middleware('throttle:10,1')->name('properties.inquiry');
 
+Route::get('/agents', [AgentDirectoryController::class, 'index'])->name('agents.index');
+Route::post('/testimonials', [AgentDirectoryController::class, 'storeTestimonial'])->middleware('throttle:5,1')->name('testimonials.store');
+Route::get('/testimonials', fn () => redirect()->to(route('agents.index') . '#reviews', 301));
+Route::get('/reviews', fn () => redirect()->to(route('agents.index') . '#reviews', 301));
+Route::get('/emi-calculator', [PageController::class, 'emi'])->name('pages.emi');
 Route::get('/agents/{id}', [AgentController::class, 'show'])->name('agents.show');
 
 Route::get('/about', [PageController::class, 'about'])->name('pages.about');
 Route::get('/contact', [PageController::class, 'contact'])->name('pages.contact');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1')->name('contact.submit');
+Route::get('/privacy-policy', [PageController::class, 'privacy'])->name('pages.privacy');
+Route::get('/terms', [PageController::class, 'terms'])->name('pages.terms');
 Route::get('/blog', [PageController::class, 'blog'])->name('pages.blog');
+Route::get('/blog/{slug}', [PageController::class, 'blogShow'])->name('pages.blog.show');
 
 // Guest Auth Routes
 Route::middleware('guest')->group(function () {
@@ -100,22 +113,50 @@ Route::middleware(['auth', 'verified', 'agent'])->prefix('agent')->group(functio
 // Compare Properties
 Route::get('/compare', PropertyCompare::class)->name('compare');
 
-Route::get('/compare/add/{id}', function ($id) {
-    $compareList = session()->get('compare_list', []);
-    if (!in_array($id, $compareList)) {
+Route::get('/compare/add/{id}', function (int $id) {
+    if (!\App\Models\Property::where('id', $id)->where('published', true)->exists()) {
+        return redirect()->back()->with('error', 'That property is no longer available.');
+    }
+    $compareList = array_map('intval', session()->get('compare_list', []));
+    if (!in_array($id, $compareList, true)) {
         if (count($compareList) >= 3) {
-            return redirect()->back()->with('error', 'You can only compare up to 3 properties.');
+            return redirect()->route('compare')->with('error', 'You can compare up to 3 properties. Remove one to add another.');
         }
         $compareList[] = $id;
         session()->put('compare_list', $compareList);
     }
-    return redirect()->route('compare')->with('success', 'Added to compare list.');
+    return redirect()->route('compare')->with('success', 'Added to compare.');
 })->name('compare.add');
 
-Route::get('/wishlist/toggle/{id}', function ($id) {
+Route::get('/wishlist/toggle/{id}', function (int $id) {
     if (!auth()->check()) {
-        return redirect()->route('login')->with('error', 'Please log in to add properties to your wishlist.');
+        return redirect()->route('login')->with('error', 'Log in to save properties to your wishlist.');
     }
-    auth()->user()->favoriteProperties()->toggle($id);
-    return redirect()->back()->with('success', 'Wishlist updated.');
+    if (!\App\Models\Property::where('id', $id)->exists()) {
+        return redirect()->back()->with('error', 'That property is no longer available.');
+    }
+    $result = auth()->user()->favoriteProperties()->toggle($id);
+    $added = !empty($result['attached']);
+    return redirect()->back()->with('success', $added ? 'Saved to your wishlist.' : 'Removed from your wishlist.');
 })->name('wishlist.toggle');
+
+/*
+|--------------------------------------------------------------------------
+| SEO: sitemaps, landing pages, old-URL redirects (keep these last)
+|--------------------------------------------------------------------------
+*/
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages']);
+Route::get('/sitemap-locations.xml', [SitemapController::class, 'locations']);
+Route::get('/sitemap-properties-{page}.xml', [SitemapController::class, 'properties'])->whereNumber('page');
+Route::get('/sitemap-blog.xml', [SitemapController::class, 'blog']);
+Route::get('/sitemap-agents.xml', [SitemapController::class, 'agents']);
+Route::get('/robots.txt', [SitemapController::class, 'robots']);
+
+// /property-in-indore, /commercial-property-for-rent-in-indore, /residential-property ...
+Route::get('/{seoSlug}', [PropertyController::class, 'landing'])
+    ->where('seoSlug', '([a-z0-9-]+-)?property(-[a-z0-9-]+)?')
+    ->name('properties.landing');
+
+// Old WordPress URLs and admin-defined redirects; 404 otherwise
+Route::fallback(LegacyRedirectController::class);

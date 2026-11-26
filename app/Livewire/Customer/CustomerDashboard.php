@@ -315,6 +315,6 @@ class CustomerDashboard extends Component
             'tickets' => $tickets,
             'payments' => $payments,
             'kycDocs' => $kycDocs,
-        ])->layout('layouts.app');
+        ])->layout('layouts.app')->title('My account');
     }
 }

@@ -1,2 +1,18 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /account
+Disallow: /agent/
+Disallow: /checkout
+Disallow: /compare
+Disallow: /wishlist
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /email/
+Disallow: /auth/
+Disallow: /livewire/
+Disallow: /api/
+Disallow: /*?*sort=
+
+Sitemap: https://homelist.co.in/sitemap.xml

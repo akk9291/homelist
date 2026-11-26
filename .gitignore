@@ -1,15 +1,19 @@
-<<<<<<< HEAD
 /.phpunit.cache
 /node_modules
+/vendor
 /public/build
 /public/hot
 /public/storage
+/public_html/storage
+/public_html/hot
 /storage/*.key
-/vendor
+/storage/pail
+/bootstrap/compiled.php
 .env
 .env.backup
 .env.production
 .phpunit.result.cache
+.phpactor.json
 Homestead.json
 Homestead.yaml
 auth.json
@@ -18,35 +22,15 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
-=======
-/vendor/
-node_modules/
-npm-debug.log
-yarn-error.log
-
-# Laravel 4 specific
-bootstrap/compiled.php
-app/storage/
-
-# Laravel 5 & Lumen specific
-public/storage
-public/hot
-
-# Laravel 5 & Lumen specific with changed public path
-public_html/storage
-public_html/hot
-
-storage/*.key
-.env
-Homestead.yaml
-Homestead.json
 /.vagrant
-.phpunit.result.cache
 
-/public/build
-/storage/pail
-.env.backup
-.env.production
-.phpactor.json
-auth.json
->>>>>>> bb1b54b02990858f7259034f805768e16e69376b
+# Local one-off scripts and notes (may contain database details)
+/check_csv_attachments.php
+/check_csv_post_types.php
+/find_wordpress_db.php
+/details.docx
+*.stackdump
+
+# Large local backups
+/public/storage.zip
+*.zip

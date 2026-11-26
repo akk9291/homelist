@@ -229,15 +229,24 @@ class PropertyResource extends Resource
                         // Tab 5: SEO
                         Forms\Components\Tabs\Tab::make('SEO Settings')
                             ->schema([
-                                Forms\Components\Section::make('SEO Metadata')
+                                Forms\Components\Section::make('Search engine listing')
+                                    ->description('Leave these blank to use the automatic title and description, which are built from the title, price, BHK, type, location and area. Fill them in only to write your own.')
                                     ->relationship('seo')
                                     ->schema([
                                         Forms\Components\TextInput::make('meta_title')
-                                            ->maxLength(60),
+                                            ->label('Custom title')
+                                            ->placeholder('e.g. 3 BHK flat for sale in Vijay Nagar, Indore - ₹85 L')
+                                            ->helperText('Best under 60 characters. Put the BHK, property type and locality first.')
+                                            ->maxLength(70),
                                         Forms\Components\Textarea::make('meta_description')
+                                            ->label('Custom description')
+                                            ->placeholder('e.g. Spacious 3 BHK, 1,450 sq ft, east facing, covered parking, near Bombay Hospital. Call the agent to book a visit.')
+                                            ->helperText('120–160 characters. Shown under the title in Google results.')
+                                            ->rows(3)
                                             ->maxLength(160),
                                         Forms\Components\TextInput::make('keywords')
-                                            ->helperText('Comma-separated words'),
+                                            ->label('Keywords')
+                                            ->helperText('Optional, comma separated. Google ignores this; other search engines may use it.'),
                                     ]),
                             ]),
                     ])
@@ -248,16 +257,22 @@ class PropertyResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['media', 'images', 'type', 'status', 'city']))
+            ->defaultSort('id', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('wp_property_id')
                     ->label('WP ID')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 
-                Tables\Columns\SpatieMediaLibraryImageColumn::make('featured_image')
-                    ->collection('featured')
+                // Imported properties keep their photo URL in `featured_image`, newer
+                // ones in the media library; coverUrl() handles both.
+                Tables\Columns\ImageColumn::make('photo')
                     ->label('Photo')
-                    ->circular(),
+                    ->state(fn (Property $record) => $record->coverUrl('thumb'))
+                    ->height(44)
+                    ->width(60)
+                    ->extraImgAttributes(['class' => 'rounded-md object-cover', 'loading' => 'lazy']),
 
                 Tables\Columns\TextColumn::make('title')
                     ->searchable()
@@ -270,6 +285,7 @@ class PropertyResource extends Resource
 
                 Tables\Columns\TextColumn::make('type.name')
                     ->label('Type')
+                    ->placeholder('Not set')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('status.name')
@@ -278,6 +294,7 @@ class PropertyResource extends Resource
 
                 Tables\Columns\TextColumn::make('city.name')
                     ->label('City')
+                    ->placeholder('Not set')
                     ->sortable()
                     ->searchable(),
 
@@ -306,8 +323,24 @@ class PropertyResource extends Resource
                 Tables\Filters\SelectFilter::make('state_id')
                     ->label('State')
                     ->relationship('state', 'name'),
+
+                Tables\Filters\SelectFilter::make('city_id')
+                    ->label('City')
+                    ->relationship('city', 'name')
+                    ->searchable(),
+
+                // Helps clean up imported listings that are missing a type or city
+                Tables\Filters\Filter::make('missing_details')
+                    ->label('Missing type or city')
+                    ->query(fn (Builder $query) => $query->where(fn ($q) => $q->whereNull('property_type_id')->orWhereNull('city_id'))),
             ])
             ->actions([
+                Tables\Actions\Action::make('view_on_site')
+                    ->label('View')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->url(fn (Property $record) => route('properties.show', $record->slug))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Property $record) => $record->published && !$record->trashed()),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
                 Tables\Actions\RestoreAction::make(),

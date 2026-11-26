@@ -182,7 +182,7 @@
         <div class="contact-top">
             <strong>{{ $settings->site_name ?? 'Homelist Real Estate' }}</strong><br>
             Email: {{ $settings->contact_email ?? 'info@homelist.co.in' }}<br>
-            Phone: {{ $settings->contact_phone ?? '+91 98265 23333' }}
+            Phone: {{ $settings->contact_phone ?? '+91 98264 15006' }}
         </div>
     </div>
 
@@ -235,7 +235,7 @@
         <div class="agent-info">
             <h4>Listed by: {{ $property->agent?->name ?: 'Homelist Direct Listing' }}</h4>
             <p>
-                Phone: {{ $property->agent?->agent?->phone ?: ($settings->contact_phone ?? '+91 98265 23333') }} | 
+                Phone: {{ $property->agent?->agent?->phone ?: ($settings->contact_phone ?? '+91 98264 15006') }} | 
                 Email: {{ $property->agent?->email ?: ($settings->contact_email ?? 'info@homelist.co.in') }}
             </p>
         </div>

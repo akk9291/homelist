@@ -60,8 +60,9 @@ class AgentDashboard extends Component
     public string $propOwnership = 'Freehold';
     public string $propFurnishing = 'Unfurnished';
     public string $propAddress = '';
-    public float $propLatitude = 22.7196;
-    public float $propLongitude = 75.8577;
+    // No map picker in the form yet: leave empty rather than defaulting every listing to Indore
+    public ?float $propLatitude = null;
+    public ?float $propLongitude = null;
     public ?int $propCityId = null;
     public ?int $propStateId = null;
     public ?int $propPropertyTypeId = null;
@@ -273,8 +274,8 @@ class AgentDashboard extends Component
         $this->propOwnership = 'Freehold';
         $this->propFurnishing = 'Unfurnished';
         $this->propAddress = '';
-        $this->propLatitude = 22.7196;
-        $this->propLongitude = 75.8577;
+        $this->propLatitude = null;
+        $this->propLongitude = null;
         $this->propCityId = City::first()?->id;
         $this->propStateId = State::first()?->id;
         $this->propPropertyTypeId = PropertyType::first()?->id;
@@ -311,8 +312,8 @@ class AgentDashboard extends Component
         $this->propOwnership = $property->ownership ?: 'Freehold';
         $this->propFurnishing = $property->furnishing ?: 'Unfurnished';
         $this->propAddress = $property->address ?: '';
-        $this->propLatitude = $property->latitude ?: 22.7196;
-        $this->propLongitude = $property->longitude ?: 75.8577;
+        $this->propLatitude = $property->latitude ? (float) $property->latitude : null;
+        $this->propLongitude = $property->longitude ? (float) $property->longitude : null;
         $this->propCityId = $property->city_id;
         $this->propStateId = $property->state_id;
         $this->propPropertyTypeId = $property->property_type_id;
@@ -320,7 +321,7 @@ class AgentDashboard extends Component
         $this->propFeaturedImageUrl = $property->featured_image ?: '';
         $this->propFeaturedImageFile = null;
         $this->propGalleryFiles = [];
-        $this->propGalleryUrls = $property->images->pluck('image_path')->toArray();
+        $this->propGalleryUrls = $property->images->pluck('image')->toArray();
         $this->propVideoUrl = '';
         $this->propVirtualTourUrl = '';
         $this->propSelectedAmenities = $property->amenities->pluck('id')->toArray();
@@ -365,7 +366,22 @@ class AgentDashboard extends Component
         $dynamicRulesObj = $service->compileValidationRules($fieldsCollection);
         $mergedRules = array_merge($rules, $dynamicRulesObj['rules']);
 
-        $this->validate($mergedRules, [], $dynamicRulesObj['attributes']);
+        // Readable names in error messages ("title" instead of "prop title")
+        $attributes = array_merge([
+            'propTitle' => 'title',
+            'propDescription' => 'description',
+            'propPrice' => 'price',
+            'propBedrooms' => 'bedrooms',
+            'propBathrooms' => 'bathrooms',
+            'propArea' => 'area',
+            'propAddress' => 'address',
+            'propCityId' => 'city',
+            'propStateId' => 'state',
+            'propPropertyTypeId' => 'property type',
+            'propPropertyStatusId' => 'property status',
+            'propFeaturedImageFile' => 'featured image',
+        ], $dynamicRulesObj['attributes']);
+        $this->validate($mergedRules, [], $attributes);
 
         // Handle dynamic files / images upload
         foreach ($fieldsCollection as $field) {
@@ -438,12 +454,16 @@ class AgentDashboard extends Component
 
         // Upload Gallery Images if any
         if (!empty($this->propGalleryFiles)) {
+            // The column is `image` (saving `image_path` failed with a database error)
+            $nextOrder = (int) $property->images()->max('sort_order');
             foreach ($this->propGalleryFiles as $galleryFile) {
                 $gPath = $galleryFile->store('properties/gallery', 'public');
                 $property->images()->create([
-                    'image_path' => '/storage/' . $gPath
+                    'image' => '/storage/' . $gPath,
+                    'sort_order' => ++$nextOrder,
                 ]);
             }
+            $this->propGalleryFiles = [];
         }
 
         // Save dynamic custom fields values
@@ -603,6 +623,6 @@ class AgentDashboard extends Component
             'allAmenities' => $allAmenities,
             'groupedCustomFields' => $groupedCustomFields,
             'agent' => $user->agent,
-        ])->layout('layouts.app');
+        ])->layout('layouts.app')->title('Agent dashboard');
     }
 }

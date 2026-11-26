@@ -1,385 +1,340 @@
 @extends('layouts.app')
 
-@section('title', 'Homelist Real Estate Portal - Premium Properties')
+@section('title', ($settings->site_name ?? 'Homelist') . ' - Property for sale and rent in ' . $popularCities->pluck('name')->take(3)->implode(', '))
+@section('meta_description', 'Buy or rent flats, villas, plots, shops and offices in ' . $popularCities->pluck('name')->implode(', ') . '. ' . number_format($stats['properties']) . ' verified listings with prices, photos and direct agent contact.')
+
+@push('head')
+    @php
+        $orgLd = array_filter([
+            '@type' => 'RealEstateAgent',
+            '@id' => url('/') . '#organization',
+            'name' => $settings->site_name ?? 'Homelist',
+            'url' => url('/'),
+            'logo' => $settings->site_logo ? asset('storage/' . $settings->site_logo) : asset('images/logo.png'),
+            'image' => asset('images/og-default.jpg'),
+            'telephone' => $settings->contact_phone,
+            'email' => $settings->contact_email,
+            'address' => $settings->contact_address ? ['@type' => 'PostalAddress', 'streetAddress' => $settings->contact_address, 'addressCountry' => 'IN'] : null,
+            'areaServed' => $popularCities->pluck('name')->values()->all(),
+            'sameAs' => array_values(array_filter([$settings->social_facebook, $settings->social_twitter, $settings->social_instagram, $settings->social_youtube, $settings->social_linkedin], fn ($u) => $u && !in_array(rtrim($u, '/'), ['https://facebook.com', 'https://twitter.com', 'https://instagram.com', 'https://youtube.com', 'https://linkedin.com']))),
+        ]);
+        $siteLd = [
+            '@type' => 'WebSite',
+            '@id' => url('/') . '#website',
+            'url' => url('/'),
+            'name' => $settings->site_name ?? 'Homelist',
+            'publisher' => ['@id' => url('/') . '#organization'],
+            'potentialAction' => ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => route('properties.search') . '?keyword={search_term_string}'], 'query-input' => 'required name=search_term_string'],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@@graph' => [$orgLd, $siteLd]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
+
+@php
+    $heroListing = $featuredProperties->first() ?? $recentProperties->first();
+    $cityNames = $popularCities->pluck('name')->filter()->values();
+    $cityLine = $cityNames->count() > 1
+        ? $cityNames->slice(0, -1)->implode(', ') . ' and ' . $cityNames->last()
+        : ($cityNames->first() ?? 'Central India');
+    $searchStatuses = $statuses->take(3);
+    $budgets = [2500000 => '₹25 L', 5000000 => '₹50 L', 7500000 => '₹75 L', 10000000 => '₹1 Cr', 20000000 => '₹2 Cr', 50000000 => '₹5 Cr'];
+    $typeImages = [
+        'residential' => 'photo-1600585154340-be6161a56a0c',
+        'commercial' => 'photo-1486406146926-c627a92ad1ab',
+        'shop' => 'photo-1555421689-491a97ff2040',
+        'farm-house' => 'photo-1500382017468-9049fed747ef',
+        'hotel' => 'photo-1566073771259-6a8506099945',
+        'office' => 'photo-1497366216548-37526070297c',
+        'hostel-building' => 'photo-1555854877-bab0e564b8d5',
+        'semi-commercial' => 'photo-1513694203232-719a280e022f',
+        'industrial-land' => 'photo-1530089711124-9ca31fb9e863',
+    ];
+    $img = fn ($id, $w = 600) => "https://images.unsplash.com/{$id}?auto=format&fit=crop&w={$w}&q=75";
+    $cityImages = [
+        'indore' => 'photo-1627483262112-039e9a0a0f16',
+        'nagpur' => 'photo-1582407947304-fd86f028f716',
+        'bhopal' => 'photo-1605649487212-47bdab064df7',
+        'pune' => 'photo-1601931145329-a5e2f754779f',
+    ];
+    $listingTabs = $featuredProperties->merge($recentProperties)->unique('id')->take(8);
+    $tabStatuses = $statuses->filter(fn ($s) => $listingTabs->contains(fn ($p) => $p->property_status_id === $s->id))->take(3);
+@endphp
 
 @section('content')
-<!-- Hero Section (Veedoo Style) -->
-<section class="relative bg-slate-950 text-white min-h-[650px] flex items-center justify-center py-20 px-4 overflow-hidden" 
-         style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80'); background-size: cover; background-position: center;">
-    
-    <!-- Decorative Glow Elements -->
-    <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl"></div>
-    <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-yellow-500/5 rounded-full blur-3xl"></div>
+{{-- Hero: a real listing photo behind the search, which is the page's main job --}}
+<section class="relative bg-neem text-white overflow-hidden">
+    @if($heroListing)
+        <img src="{{ $heroListing->coverUrl('large') }}" alt="" class="absolute inset-0 w-full h-full object-cover" fetchpriority="high">
+    @endif
+    <div class="absolute inset-0 bg-gradient-to-r from-neem via-neem/90 to-neem/40" aria-hidden="true"></div>
+    <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-neem/80 to-transparent" aria-hidden="true"></div>
 
-    <div class="max-w-7xl mx-auto w-full text-center relative z-10 flex flex-col items-center">
-        <span class="bg-amber-500/10 text-amber-400 font-bold px-4 py-1.5 rounded-full text-xs border border-amber-500/20 uppercase tracking-widest mb-6 inline-block">
-            Modern Real Estate Marketplace
-        </span>
-        <h1 class="text-4xl sm:text-6xl font-black tracking-tight mb-6 leading-tight max-w-4xl mx-auto uppercase">
-            Find Your Perfect <br>
-            <span class="bg-gradient-to-r from-amber-400 to-yellow-300 bg-clip-text text-transparent">Place to Live</span>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 lg:pt-28 lg:pb-16">
+        <h1 class="font-display text-[42px] leading-[1.02] sm:text-6xl lg:text-[76px] font-bold text-white max-w-4xl">
+            Find your next home in {{ $cityLine }}.
         </h1>
-        <p class="text-slate-300 text-base sm:text-lg max-w-xl mx-auto mb-10 font-normal leading-relaxed">
-            Search thousands of verified listings across prime locations. Your dream home is just a click away.
+        <p class="mt-5 text-lg sm:text-xl text-[#D6EBE1] max-w-2xl leading-relaxed">
+            Flats, villas, plots, shops and offices from local agents. Search by city, budget and property type.
         </p>
 
-        <!-- Search Bar Widget (Tabbed Veedoo Style) -->
-        <div class="w-full max-w-5xl bg-slate-900/90 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-2xl border border-slate-800 text-left" 
-             x-data="{ activeStatus: 'for-sale' }">
-            
-            <!-- Tab Headers -->
-            <div class="flex gap-2 mb-6 border-b border-slate-800 pb-4">
-                @foreach($statuses->take(3) as $status)
-                    <button type="button" 
-                            @click="activeStatus = '{{ $status->slug }}'"
-                            :class="activeStatus === '{{ $status->slug }}' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white hover:bg-slate-800'"
-                            class="px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all duration-200">
-                        {{ $status->name }}
-                    </button>
-                @endforeach
-            </div>
-
-            <!-- Form -->
-            <form action="{{ route('properties.search') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <!-- Status Hidden Input -->
-                @foreach($statuses->take(3) as $status)
-                    <input type="hidden" name="status_id" value="{{ $status->id }}" x-show="activeStatus === '{{ $status->slug }}'" :disabled="activeStatus !== '{{ $status->slug }}'">
-                @endforeach
-
-                <!-- Keyword -->
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Keyword</label>
-                    <input type="text" name="keyword" placeholder="Duplex, Villa, Land..." 
-                           class="w-full bg-slate-800/80 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 transition-colors">
+        <form action="{{ route('properties.search') }}" method="GET" class="mt-10 max-w-6xl"
+              x-data="{ status: '{{ $searchStatuses->first()?->id }}' }">
+            @if($searchStatuses->count() > 1)
+                <div class="flex flex-wrap gap-2 mb-3" role="radiogroup" aria-label="Looking to">
+                    @foreach($searchStatuses as $status)
+                        <button type="button" role="radio" @click="status = '{{ $status->id }}'"
+                                :aria-checked="(status === '{{ $status->id }}').toString()"
+                                :class="status === '{{ $status->id }}' ? 'bg-white text-neem' : 'bg-white/10 text-white hover:bg-white/20'"
+                                class="px-4 py-2 rounded-full text-sm font-semibold backdrop-blur transition-colors">{{ $status->name }}</button>
+                    @endforeach
                 </div>
+                <input type="hidden" name="status_id" :value="status">
+            @endif
 
-                <!-- State -->
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">State</label>
-                    <select name="state_id" class="w-full bg-slate-800/80 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 transition-colors">
-                        <option value="">All States</option>
-                        @foreach($states as $state)
-                            <option value="{{ $state->id }}">{{ $state->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- City -->
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">City</label>
-                    <select name="city_id" class="w-full bg-slate-800/80 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 transition-colors">
-                        <option value="">All Cities</option>
+            <div class="bg-white text-neem rounded-2xl shadow-2xl shadow-black/20 p-2 grid grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1fr_auto] lg:divide-x divide-mist">
+                <label class="col-span-2 lg:col-span-1 px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper">
+                    <span class="block text-xs font-semibold text-[#6B7A74]">Location or keyword</span>
+                    <input type="search" name="keyword" placeholder="Vijay Nagar, 3 BHK, villa…" class="w-full bg-transparent text-base font-medium text-neem placeholder:text-[#9AA8A2] focus:outline-none pt-0.5">
+                </label>
+                <label class="px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper border-t border-mist lg:border-t-0">
+                    <span class="block text-xs font-semibold text-[#6B7A74]">City</span>
+                    <select name="city_id" class="w-full bg-transparent text-base font-medium text-neem focus:outline-none pt-0.5 -ml-1">
+                        <option value="">Any city</option>
                         @foreach($cities as $city)
                             <option value="{{ $city->id }}">{{ $city->name }}</option>
                         @endforeach
                     </select>
-                </div>
-
-                <!-- Property Type -->
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Property Type</label>
-                    <select name="type_id" class="w-full bg-slate-800/80 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500 transition-colors">
-                        <option value="">All Types</option>
+                </label>
+                <label class="px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper border-t border-mist lg:border-t-0">
+                    <span class="block text-xs font-semibold text-[#6B7A74]">Property type</span>
+                    <select name="type_id" class="w-full bg-transparent text-base font-medium text-neem focus:outline-none pt-0.5 -ml-1">
+                        <option value="">Any type</option>
                         @foreach($types as $type)
-                            <option value="{{ $type->id }}">{{ $type->name }}</option>
+                            <option value="{{ $type->id }}">{{ Str::ucfirst($type->name) }}</option>
                         @endforeach
                     </select>
-                </div>
-
-                <!-- Search Button -->
-                <div class="flex items-end">
-                    <button type="submit" 
-                            class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3.5 rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-amber-500/10 hover:shadow-amber-500/20 hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-2">
-                        <svg class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </label>
+                <label class="col-span-2 lg:col-span-1 px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper border-t border-mist lg:border-t-0">
+                    <span class="block text-xs font-semibold text-[#6B7A74]">Budget</span>
+                    <select name="price_max" class="w-full bg-transparent text-base font-medium text-neem focus:outline-none pt-0.5 -ml-1">
+                        <option value="">Any budget</option>
+                        @foreach($budgets as $value => $label)
+                            <option value="{{ $value }}">Up to {{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <div class="col-span-2 lg:col-span-1 !border-0 p-1 lg:pl-2">
+                    <button type="submit" class="btn-accent w-full h-full min-h-[52px] !px-7 !rounded-xl text-base">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path stroke-linecap="round" d="m20 20-4-4"/></svg>
                         Search
                     </button>
                 </div>
-            </form>
-        </div>
+            </div>
+        </form>
 
-        <!-- Dynamic Stats Ribbon -->
-        <div class="mt-8 flex flex-wrap justify-center items-center gap-6 sm:gap-12 text-slate-400 text-sm">
-            <div class="flex items-center gap-2">
-                <span class="text-white font-extrabold text-lg">{{ \App\Models\Property::where('published', true)->count() }}+</span>
-                <span>Properties Available</span>
-            </div>
-            <div class="w-1.5 h-1.5 bg-slate-800 rounded-full hidden sm:block"></div>
-            <div class="flex items-center gap-2">
-                <span class="text-white font-extrabold text-lg">{{ \App\Models\Agent::count() }}+</span>
-                <span>Expert Agents</span>
-            </div>
-            <div class="w-1.5 h-1.5 bg-slate-800 rounded-full hidden sm:block"></div>
-            <div class="flex items-center gap-2">
-                <div class="flex gap-0.5">
-                    @for($i=0; $i<5; $i++)
-                        <svg class="w-4 h-4 fill-amber-500 text-amber-500" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
-                    @endfor
+        <div class="mt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+            <dl class="flex flex-wrap gap-x-10 gap-y-4">
+                <div>
+                    <dt class="text-sm text-[#B9CCC4]">Listings</dt>
+                    <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['properties']) }}</dd>
                 </div>
-                <span class="text-white font-extrabold">4.8 Rating</span>
-            </div>
+                <div>
+                    <dt class="text-sm text-[#B9CCC4]">Local agents</dt>
+                    <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['agents']) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-[#B9CCC4]">Cities</dt>
+                    <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['cities']) }}</dd>
+                </div>
+            </dl>
+
+            @if($heroListing)
+                <a href="{{ route('properties.show', $heroListing->slug) }}" class="group flex items-center gap-4 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-xl p-3 pr-5 max-w-md">
+                    <img src="{{ $heroListing->coverUrl('thumb') }}" alt="" class="w-16 h-16 rounded-lg object-cover shrink-0">
+                    <span class="min-w-0">
+                        <span class="block text-xs text-[#B9CCC4]">Pictured: featured listing</span>
+                        <span class="block font-semibold text-white truncate group-hover:underline">{{ $heroListing->title }}</span>
+                        <span class="block font-display font-bold text-amber-400 tabular">{{ $heroListing->price_label }}</span>
+                    </span>
+                </a>
+            @endif
         </div>
     </div>
 </section>
 
-<!-- Category Showcase Grid -->
-@php
-$typeImages = [
-    'residential' => 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80',
-    'commercial' => 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80',
-    'shop' => 'https://images.unsplash.com/photo-1555421689-491a97ff2040?auto=format&fit=crop&w=500&q=80',
-    'farm-house' => 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80',
-    'hotel' => 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=500&q=80',
-    'office' => 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=500&q=80',
-    'hostel-building' => 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=500&q=80',
-    'semi-commercial' => 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=500&q=80',
-    'industrial-land' => 'https://images.unsplash.com/photo-1530089711124-9ca31fb9e863?auto=format&fit=crop&w=500&q=80',
-    'other' => 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=500&q=80',
-];
-@endphp
-<section class="py-24 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-16">
-            <span class="text-amber-500 font-bold uppercase tracking-widest text-xs block mb-3">Top Rated Categories</span>
-            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 uppercase">Explore by Category</h2>
-            <div class="w-12 h-1 bg-amber-500 mx-auto mt-4 rounded-full"></div>
+{{-- Partner companies --}}
+@if($partners->count())
+<section class="border-b border-mist bg-white" aria-labelledby="partners-heading">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
+        <h2 id="partners-heading" class="shrink-0 text-sm font-semibold text-[#6B7A74] md:w-40 leading-snug">Trusted by builders and partners</h2>
+        <div class="partner-marquee relative flex-1 overflow-hidden">
+            <ul class="partner-track flex items-center w-max" style="--partner-speed: {{ max(20, $partners->count() * 6) }}s">
+                @foreach(range(0, 5) as $copy)
+                    @foreach($partners as $partner)
+                        <li class="shrink-0 px-8 sm:px-10" @if($copy) aria-hidden="true" @endif>
+                            @php $tag = $partner->website ? 'a' : 'span'; @endphp
+                            <{{ $tag }} @if($partner->website) href="{{ $partner->website }}" target="_blank" rel="noopener nofollow" @if($copy) tabindex="-1" @endif @endif class="flex items-center h-12 text-[#6B7A74] hover:text-neem transition-colors" title="{{ $partner->name }}">
+                                @if($partner->logoUrl())
+                                    <img src="{{ $partner->logoUrl() }}" alt="{{ $copy ? '' : $partner->name }}" class="h-10 sm:h-12 w-auto max-w-[160px] object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition" loading="lazy">
+                                @else
+                                    <span class="font-display text-xl sm:text-2xl font-bold whitespace-nowrap">{{ $partner->name }}</span>
+                                @endif
+                            </{{ $tag }}>
+                        </li>
+                    @endforeach
+                @endforeach
+            </ul>
         </div>
+    </div>
+</section>
+@endif
 
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-            @foreach($types->take(6) as $type)
-                <a href="{{ route('properties.index') }}?type={{ $type->slug }}" 
-                   class="group relative h-60 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-end p-5 bg-slate-900 border border-slate-100">
-                    <!-- Background Cover Image -->
-                    <div class="absolute inset-0 bg-slate-950/40 z-10 transition-colors group-hover:bg-slate-950/60"></div>
-                    <img src="{{ $typeImages[$type->slug] ?? $typeImages['other'] }}" 
-                         alt="{{ $type->name }}" 
-                         class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    
-                    <!-- Content -->
-                    <div class="relative z-20">
-                        <span class="bg-amber-500 text-slate-950 font-bold text-[9px] px-2 py-0.5 rounded uppercase tracking-wider inline-block mb-2 shadow">
-                            {{ $type->properties_count }} Listings
-                        </span>
-                        <h3 class="text-white font-extrabold text-base tracking-tight uppercase group-hover:text-amber-400 transition-colors">
-                            {{ $type->name }}
-                        </h3>
-                        <span class="text-slate-300 text-[10px] font-semibold flex items-center gap-1 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            View details
-                            <svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
-                        </span>
+{{-- Browse by type --}}
+@if($types->count())
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20">
+    <div class="flex items-end justify-between gap-6 mb-8">
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">Browse by property type</h2>
+        <a href="{{ route('properties.index') }}" class="hidden sm:inline text-primary-600 font-semibold hover:underline">See all listings</a>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        @foreach($types->take(6) as $type)
+            <a href="{{ \App\Support\SeoUrl::listing(null, $type->id) }}" class="group relative block aspect-[4/5] rounded-[14px] overflow-hidden bg-neem">
+                <img src="{{ $typeCovers[$type->id] ?? $img($typeImages[$type->slug] ?? 'photo-1512917774080-9991f1c4c750', 500) }}" alt="{{ Str::ucfirst($type->name) }} property" loading="lazy" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-neem-900 via-neem-900/50 to-neem-900/5"></div>
+                <div class="absolute inset-x-0 bottom-0 p-4">
+                    <p class="font-display text-lg font-bold text-white leading-tight">{{ Str::ucfirst($type->name) }}</p>
+                    <p class="text-sm text-[#D6EBE1] tabular">{{ number_format($type->properties_count) }} {{ Str::plural('listing', $type->properties_count) }}</p>
+                </div>
+            </a>
+        @endforeach
+    </div>
+</section>
+@endif
+
+{{-- Listings --}}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20" x-data="{ tab: 'all' }">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
+        <div>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">New and featured</h2>
+            <p class="mt-2 text-[#6B7A74]">Fresh listings, with featured properties first.</p>
+        </div>
+        @if($tabStatuses->count() > 1)
+            <div class="flex gap-1 bg-white border border-mist rounded-xl p-1 self-start sm:self-auto" role="tablist">
+                <button type="button" role="tab" @click="tab = 'all'" :aria-selected="(tab === 'all').toString()" :class="tab === 'all' ? 'bg-neem text-white' : 'text-[#3D4A45] hover:bg-paper'" class="px-4 py-2 rounded-lg text-sm font-semibold">All</button>
+                @foreach($tabStatuses as $status)
+                    <button type="button" role="tab" @click="tab = '{{ $status->id }}'" :aria-selected="(tab === '{{ $status->id }}').toString()" :class="tab === '{{ $status->id }}' ? 'bg-neem text-white' : 'text-[#3D4A45] hover:bg-paper'" class="px-4 py-2 rounded-lg text-sm font-semibold">{{ $status->name }}</button>
+                @endforeach
+            </div>
+        @endif
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        @forelse($listingTabs as $property)
+            <div class="flex" x-show="tab === 'all' || tab === '{{ $property->property_status_id }}'">
+                @include('properties._card', ['property' => $property])
+            </div>
+        @empty
+            <div class="col-span-full bg-white border border-mist rounded-[14px] p-10 text-center">
+                <p class="font-semibold text-neem">No listings published yet.</p>
+                <p class="text-[#6B7A74] mt-1">Add a property in the admin panel and it will appear here.</p>
+            </div>
+        @endforelse
+    </div>
+
+    <div class="mt-10">
+        <a href="{{ route('properties.index') }}" class="btn-ghost">Browse all {{ number_format($stats['properties']) }} properties</a>
+    </div>
+</section>
+
+{{-- Cities --}}
+@if($popularCities->count())
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="flex items-end justify-between gap-6 mb-8">
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">Popular cities</h2>
+        <a href="{{ route('properties.index') }}" class="hidden sm:inline text-primary-600 font-semibold hover:underline">All locations</a>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach($popularCities as $city)
+            <a href="{{ \App\Support\SeoUrl::listing($city->id) }}" class="group relative block rounded-[14px] overflow-hidden aspect-[3/4] sm:aspect-[4/5] bg-neem">
+                <img src="{{ $cityCovers[$city->id] ?? $img($cityImages[$city->slug] ?? 'photo-1477959858617-67f85cf4f1df', 700) }}" alt="Property in {{ $city->name }}" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition duration-700">
+                <div class="absolute inset-0 bg-gradient-to-t from-neem-900 via-neem-900/50 to-neem-900/5"></div>
+                <div class="absolute bottom-0 inset-x-0 p-5 text-white">
+                    <h3 class="font-display text-3xl font-bold">{{ $city->name }}</h3>
+                    <p class="text-[#D6EBE1] tabular">{{ number_format($city->properties_count) }} {{ Str::plural('property', $city->properties_count) }}</p>
+                </div>
+            </a>
+        @endforeach
+    </div>
+</section>
+@endif
+
+{{-- Agents --}}
+@if($agents->count())
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="grid lg:grid-cols-12 gap-10">
+        <div class="lg:col-span-4">
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">Agents who know the area</h2>
+            <p class="mt-3 text-[#6B7A74] leading-relaxed max-w-sm">Message an agent directly from their profile, or ask about any listing on its page.</p>
+        </div>
+        <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @foreach($agents as $agent)
+                <a href="{{ route('agents.show', $agent->user_id) }}" class="flex items-center gap-4 bg-white border border-mist rounded-[14px] p-4 hover:border-primary-300 transition-colors">
+                    @if($agent->photo)
+                        <img src="{{ asset('storage/' . $agent->photo) }}" alt="" class="w-14 h-14 rounded-full object-cover">
+                    @else
+                        <span class="w-14 h-14 rounded-full bg-primary-100 text-primary-700 font-display font-bold text-xl flex items-center justify-center" aria-hidden="true">{{ Str::upper(Str::substr($agent->user?->name, 0, 1)) }}</span>
+                    @endif
+                    <div class="min-w-0">
+                        <p class="font-semibold text-neem truncate">{{ Str::ucfirst($agent->user?->name) }}
+                            @if($agent->is_verified || $agent->kyc_status === 'verified')
+                                <span class="ml-1 text-xs font-semibold text-primary-600">Verified</span>
+                            @endif
+                        </p>
+                        <p class="text-sm text-[#6B7A74] tabular">{{ $agent->properties_count }} active {{ Str::plural('listing', $agent->properties_count) }}</p>
                     </div>
                 </a>
             @endforeach
         </div>
     </div>
 </section>
+@endif
 
-<!-- Comfort Living Grid (Tabbed Properties Grid) -->
-@php
-$allTabProperties = $featuredProperties->merge($recentProperties)->unique('id')->take(6);
-@endphp
-<section class="py-24 bg-slate-50 border-t border-slate-100" x-data="{ activeTab: 'all' }">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-16">
-            <span class="text-amber-500 font-bold uppercase tracking-widest text-xs block mb-3">Our Choice</span>
-            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 uppercase">Comfort Living Solution</h2>
-            <div class="w-12 h-1 bg-amber-500 mx-auto mt-4 rounded-full"></div>
-            
-            <!-- Filters Tabs -->
-            <div class="flex flex-wrap justify-center gap-3 mt-10">
-                <button @click="activeTab = 'all'" 
-                        :class="activeTab === 'all' ? 'bg-slate-900 text-white font-bold shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
-                        class="px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-200">
-                    All Properties
-                </button>
-                @foreach($statuses->take(2) as $status)
-                    <button @click="activeTab = '{{ $status->slug }}'" 
-                            :class="activeTab === '{{ $status->slug }}' ? 'bg-slate-900 text-white font-bold shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
-                            class="px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-200">
-                        {{ $status->name }}
-                    </button>
-                @endforeach
-            </div>
-        </div>
-
-        <!-- Grid Container -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            @forelse($allTabProperties as $property)
-                <div x-show="activeTab === 'all' || activeTab === '{{ $property->status?->slug }}'" 
-                     x-transition:enter="transition ease-out duration-300"
-                     x-transition:enter-start="opacity-0 scale-95"
-                     x-transition:enter-end="opacity-100 scale-100"
-                     class="flex">
-                    @include('properties._card', ['property' => $property])
-                </div>
-            @empty
-                <div class="col-span-full text-center py-16 text-slate-500">
-                    No properties listed yet.
-                </div>
-            @endforelse
-        </div>
+{{-- Testimonials (approved in admin) --}}
+@if($testimonials->count())
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="flex items-end justify-between gap-6 mb-8">
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">What buyers say</h2>
+        <a href="{{ route('agents.index') }}#reviews" class="text-primary-600 font-semibold hover:underline shrink-0">Read all reviews</a>
     </div>
-</section>
-
-<!-- City Destination Showcase ("Uncover Dream Country Home") -->
-@php
-$cityImages = [
-    'indore' => 'https://images.unsplash.com/photo-1627483262112-039e9a0a0f16?auto=format&fit=crop&w=600&q=80',
-    'nagpur' => 'https://images.unsplash.com/photo-1582407947304-fd86f028f716?auto=format&fit=crop&w=600&q=80',
-    'bhopal' => 'https://images.unsplash.com/photo-1605649487212-47bdab064df7?auto=format&fit=crop&w=600&q=80',
-    'pune' => 'https://images.unsplash.com/photo-1601931145329-a5e2f754779f?auto=format&fit=crop&w=600&q=80',
-    'default' => 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=600&q=80'
-];
-@endphp
-<section class="py-24 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-16">
-            <span class="text-amber-500 font-bold uppercase tracking-widest text-xs block mb-3">Popular Locations</span>
-            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 uppercase">Uncover Dream Country Home</h2>
-            <div class="w-12 h-1 bg-amber-500 mx-auto mt-4 rounded-full"></div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            @foreach($popularCities->take(4) as $city)
-                <div class="group relative h-96 rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 bg-slate-900 flex flex-col justify-end p-6">
-                    <!-- Image -->
-                    <div class="absolute inset-0 bg-slate-950/30 z-10 transition-colors group-hover:bg-slate-950/60"></div>
-                    <img src="{{ $cityImages[$city->slug] ?? $cityImages['default'] }}" 
-                         alt="{{ $city->name }}" 
-                         class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
-                    
-                    <!-- Content -->
-                    <div class="relative z-20 text-white">
-                        <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow inline-block mb-3">
-                            {{ $city->properties_count }} properties
-                        </span>
-                        <h3 class="text-2xl font-black tracking-tight uppercase mb-4">{{ $city->name }}</h3>
-                        <a href="{{ route('properties.search') }}?city_id={{ $city->id }}" 
-                           class="w-full bg-white/10 hover:bg-white text-white hover:text-slate-950 text-xs font-bold py-3 px-6 rounded-xl transition-all duration-200 inline-block text-center backdrop-blur-sm shadow uppercase tracking-wider">
-                            View Property
-                        </a>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-
-<!-- Real Estate Team Showcase -->
-<section class="py-24 bg-slate-50 border-t border-b border-slate-100">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-16">
-            <span class="text-amber-500 font-bold uppercase tracking-widest text-xs block mb-3">Professional Brokers</span>
-            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 uppercase">Meet Our Real Estate Team</h2>
-            <div class="w-12 h-1 bg-amber-500 mx-auto mt-4 rounded-full"></div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-8">
-            @foreach($agents as $agent)
-                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 hover:shadow-xl transition-all duration-300 text-center flex flex-col items-center group">
-                    <div class="w-24 h-24 rounded-full overflow-hidden mb-4 border-2 border-slate-100 group-hover:border-amber-500 transition-colors shadow">
-                        <img src="https://i.pravatar.cc/150?img={{ ($agent->id % 70) + 1 }}" 
-                             alt="{{ $agent->user?->name }}" 
-                             class="w-full h-full object-cover">
-                    </div>
-                    <h3 class="text-slate-900 font-extrabold text-base tracking-tight mb-1 line-clamp-1 uppercase">{{ $agent->user?->name }}</h3>
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 block">Expert Agent</span>
-                    <span class="text-amber-600 bg-amber-50 font-bold text-[9px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm mb-4">
-                        {{ $agent->properties_count }} Listings
+    <div class="grid md:grid-cols-3 gap-4">
+        @foreach($testimonials as $t)
+            <figure class="bg-white border border-mist rounded-[14px] p-6 flex flex-col">
+                <div class="text-amber-500 tracking-wide" aria-label="{{ $t->rating }} out of 5 stars">{{ str_repeat('★', (int) $t->rating) }}<span class="text-mist">{{ str_repeat('★', 5 - (int) $t->rating) }}</span></div>
+                <blockquote class="mt-3 text-neem leading-relaxed">“{{ Str::limit($t->message, 280) }}”</blockquote>
+                <figcaption class="pt-4 mt-auto border-t border-mist text-sm flex items-center gap-3">
+                    @if($t->photoUrl())
+                        <img src="{{ $t->photoUrl() }}" alt="" class="w-9 h-9 rounded-full object-cover">
+                    @endif
+                    <span>
+                        <span class="font-semibold text-neem">{{ $t->name }}</span>@if($t->context)<span class="text-[#6B7A74]">, {{ $t->context }}</span>@endif
                     </span>
-                    <a href="{{ route('agents.show', $agent->user_id) }}" 
-                       class="text-xs font-bold text-slate-900 hover:text-amber-500 transition-colors uppercase tracking-wider flex items-center gap-1 group/btn">
-                        View Profile
-                        <svg class="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
-                    </a>
-                </div>
-            @endforeach
-        </div>
+                </figcaption>
+            </figure>
+        @endforeach
     </div>
 </section>
+@endif
 
-<!-- Happy Homeowners Testimonial Section -->
-<section class="py-24 bg-white" x-data="{ activeIndex: 0, testimonialsCount: 3 }">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-        <span class="text-amber-500 font-bold uppercase tracking-widest text-xs block mb-3">Happy Clients</span>
-        <h2 class="text-3xl sm:text-4xl font-black text-slate-900 uppercase mb-12">Our Happy Homeowners!</h2>
-        
-        <!-- Testimonial Slider Container -->
-        <div class="relative h-64 sm:h-52 overflow-hidden mb-8">
-            <!-- Testimonial 1 -->
-            <div x-show="activeIndex === 0" 
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-x-8"
-                 x-transition:enter-end="opacity-100 translate-x-0"
-                 class="absolute inset-0 flex flex-col items-center justify-center">
-                <p class="text-slate-600 text-base sm:text-lg italic leading-relaxed max-w-2xl mb-6">
-                    "Finding a commercial property that checked all our boxes seemed impossible until we used this portal. The dynamic search filter let us drill down to specific locations and facing preferences instantly. Highly recommended!"
-                </p>
-                <h4 class="text-slate-950 font-extrabold text-base uppercase tracking-wider">Manoj Deshmukh</h4>
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Bhopal Homeowner</span>
-            </div>
-
-            <!-- Testimonial 2 -->
-            <div x-show="activeIndex === 1" 
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-x-8"
-                 x-transition:enter-end="opacity-100 translate-x-0"
-                 class="absolute inset-0 flex flex-col items-center justify-center">
-                <p class="text-slate-600 text-base sm:text-lg italic leading-relaxed max-w-2xl mb-6">
-                    "The agent details and direct contact functionality made our search extremely transparent. We closed on a premium duplex in Indore within just three weeks of browsing. The gallery images were fully loaded and accurate."
-                </p>
-                <h4 class="text-slate-950 font-extrabold text-base uppercase tracking-wider">Archana Sharma</h4>
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Indore Homeowner</span>
-            </div>
-
-            <!-- Testimonial 3 -->
-            <div x-show="activeIndex === 2" 
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-x-8"
-                 x-transition:enter-end="opacity-100 translate-x-0"
-                 class="absolute inset-0 flex flex-col items-center justify-center">
-                <p class="text-slate-600 text-base sm:text-lg italic leading-relaxed max-w-2xl mb-6">
-                    "Amazing experience. The location details and city listings counts are accurate. The WhatsApp dynamic chat feature allowed us to clear doubts on listings instantly with active realtors."
-                </p>
-                <h4 class="text-slate-950 font-extrabold text-base uppercase tracking-wider">Sandeep Joshi</h4>
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Nagpur Homeowner</span>
-            </div>
+{{-- Owners and agents --}}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="bg-amber-500 rounded-2xl px-6 py-10 sm:px-12 sm:py-14 grid md:grid-cols-[1fr_auto] gap-8 items-center">
+        <div>
+            <h2 class="font-display text-3xl sm:text-[40px] leading-tight font-bold text-neem max-w-2xl">Selling or renting out a property?</h2>
+            <p class="mt-3 text-neem/80 text-lg max-w-xl">Create an agent account to list properties, upload photos and floor plans, and get buyer inquiries on WhatsApp and email.</p>
         </div>
-
-        <!-- Slider Navigation Dots -->
-        <div class="flex justify-center gap-2">
-            <template x-for="i in Array.from({length: testimonialsCount})">
-                <button type="button" 
-                        @click="activeIndex = Array.from({length: testimonialsCount}).indexOf(i)"
-                        :class="activeIndex === Array.from({length: testimonialsCount}).indexOf(i) ? 'bg-amber-500 w-8' : 'bg-slate-200 w-2.5'"
-                        class="h-2.5 rounded-full transition-all duration-300" 
-                        aria-label="Slide Indicator"></button>
-            </template>
-        </div>
-    </div>
-</section>
-
-<!-- Call to Action Section (Premium Dark Banner) -->
-<section class="py-24 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="bg-gradient-to-tr from-slate-950 to-slate-900 rounded-[40px] p-8 sm:p-16 text-center text-white relative overflow-hidden shadow-2xl border border-slate-900">
-            <div class="absolute -right-32 -top-32 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl"></div>
-            <div class="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-                <span class="text-amber-400 font-bold uppercase tracking-widest text-xs block mb-4">Join Our Platform</span>
-                <h2 class="text-3xl sm:text-5xl font-black uppercase mb-6 leading-tight">Your Dream Home Awaits - Explore Now!</h2>
-                <p class="text-slate-400 text-base mb-10 font-normal leading-relaxed">
-                    Connect directly with real estate agents, list properties, manage floor plans, and view customer inquiries inside a robust administrator panel.
-                </p>
-                <div class="flex flex-wrap justify-center gap-4">
-                    <a href="{{ route('properties.index') }}" 
-                       class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-4 px-8 rounded-2xl shadow-lg transition-all duration-200 inline-block hover:-translate-y-0.5 uppercase tracking-wider text-xs">
-                        Explore properties
-                    </a>
-                    <a href="/admin/login" 
-                       class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-8 rounded-2xl transition-all duration-200 inline-block hover:-translate-y-0.5 border border-slate-700 uppercase tracking-wider text-xs">
-                        Agent Login
-                    </a>
-                </div>
-            </div>
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('register', ['role' => 'agent']) }}" class="inline-flex items-center justify-center bg-neem text-white font-semibold rounded-[10px] px-6 py-3.5 hover:bg-neem-700">Create agent account</a>
+            <a href="{{ route('pages.contact') }}" class="inline-flex items-center justify-center border border-neem/30 text-neem font-semibold rounded-[10px] px-6 py-3.5 hover:bg-white/30">Talk to us</a>
         </div>
     </div>
 </section>

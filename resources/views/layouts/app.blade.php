@@ -1,145 +1,222 @@
+@php
+    $siteName = $settings->site_name ?? 'Homelist';
+    $compareCount = count(session('compare_list', []));
+    $navLinks = [
+        ['label' => 'Buy & rent', 'route' => 'properties.index', 'active' => request()->routeIs('properties.*')],
+        ['label' => 'Compare', 'route' => 'compare', 'active' => request()->routeIs('compare'), 'badge' => $compareCount],
+        ['label' => 'Agents & reviews', 'route' => 'agents.index', 'active' => request()->routeIs('agents.*')],
+        ['label' => 'EMI calculator', 'route' => 'pages.emi', 'active' => request()->routeIs('pages.emi')],
+        ['label' => 'About', 'route' => 'pages.about', 'active' => request()->routeIs('pages.about')],
+        ['label' => 'Blog', 'route' => 'pages.blog', 'active' => request()->routeIs('pages.blog*'), 'mobileOnly' => true],
+        ['label' => 'Contact', 'route' => 'pages.contact', 'active' => request()->routeIs('pages.contact')],
+    ];
+@endphp
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en-IN" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="shortcut icon" href="{{ $settings->site_favicon ? asset('storage/' . $settings->site_favicon) : asset('favicon.ico') }}" type="image/x-icon">
-    
-    <title>@yield('title', ($settings->site_title ?? 'Homelist Real Estate Portal'))</title>
-    <meta name="description" content="@yield('meta_description', ($settings->site_description ?? 'Find your dream house, commercial properties, and lands with Homelist.'))">
-    <meta name="keywords" content="@yield('meta_keywords', 'real estate, properties, agents, flats, houses')">
-    
-    <!-- Open Graph Tags -->
-    <meta property="og:title" content="@yield('title', 'Homelist Real Estate Portal')">
-    <meta property="og:description" content="@yield('meta_description', 'Find your dream house, commercial properties, and lands with Homelist.')">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ request()->url() }}">
-    
-    <!-- Google Fonts -->
+    @if($settings->site_favicon)
+        <link rel="icon" href="{{ asset('storage/' . $settings->site_favicon) }}">
+    @else
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32.png') }}">
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/icon-192.png') }}">
+    @endif
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+
+    @php
+        // @section('title', ...) values arrive HTML-escaped; decode so {{ }} escapes them exactly once
+        $yield = fn ($name) => html_entity_decode(trim($__env->yieldContent($name)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $metaTitle = $yield('title') ?: (!empty($title) ? $title . ' - ' . ($settings->site_name ?? 'Homelist') : ($settings->site_title ?? 'Homelist Real Estate Portal'));
+        $metaDescription = $yield('meta_description') ?: ($settings->site_description ?? 'Find homes, plots, shops and offices for sale and rent with Homelist.');
+        // Canonical: the clean URL, keeping ?page=N (each page of a list is its own page)
+        $metaCanonical = $yield('canonical') ?: (request()->integer('page') > 1 ? url()->current() . '?page=' . request()->integer('page') : url()->current());
+        // Non-public pages (account, dashboards, login) stay out of Google
+        $metaRobots = $yield('robots') ?: (request()->routeIs('login', 'register', 'password.*', 'verification.*', 'dashboard', 'customer.*', 'agent.*', 'compare', 'subscription.*') ? 'noindex, follow' : 'index, follow, max-image-preview:large');
+        $metaImage = $yield('og_image') ?: asset('images/og-default.jpg');
+    @endphp
+    <title>{{ $metaTitle }}</title>
+    <meta name="description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $metaRobots }}">
+    <link rel="canonical" href="{{ $metaCanonical }}">
+    <meta name="theme-color" content="#123C30">
+
+    <meta property="og:site_name" content="{{ $settings->site_name ?? 'Homelist' }}">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="{{ $metaTitle }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:url" content="{{ $metaCanonical }}">
+    @if($metaImage)
+        <meta property="og:image" content="{{ $metaImage }}">
+        <meta name="twitter:image" content="{{ $metaImage }}">
+    @endif
+    <meta name="twitter:card" content="{{ $metaImage ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    @stack('head')
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS Play CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Outfit', 'sans-serif'],
-                    },
-                    colors: {
-                        primary: {
-                            50: '#f0fbf7',
-                            100: '#dcf7ec',
-                            200: '#bdf0db',
-                            300: '#8ee4c2',
-                            400: '#58d0a2',
-                            500: '#32b483',
-                            600: '#23936a',
-                            700: '#1e7557',
-                            800: '#1b5d47',
-                            900: '#174d3c',
-                            950: '#0c2b22',
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    @if(is_file(public_path('css/site.css')))
+        {{-- Compiled Tailwind (npm run build:css): small and cacheable, much faster than the CDN --}}
+        <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
+    @else
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['"Hanken Grotesk"', 'system-ui', 'sans-serif'],
+                            display: ['"Bricolage Grotesque"', '"Hanken Grotesk"', 'sans-serif'],
                         },
-                        darkslate: '#0f172a',
-                    }
-                }
+                        colors: {
+                            neem: { DEFAULT: '#123C30', 900: '#0C2A21', 800: '#123C30', 700: '#1A4D3E' },
+                            paper: '#F6F8F7',
+                            mist: '#DDE6E2',
+                            // "primary" (leaf green) and "amber" (marigold) are remapped so every
+                            // existing page and dashboard picks up the new palette automatically.
+                            primary: {
+                                50: '#EEF6F2', 100: '#D6EBE1', 200: '#AED6C4', 300: '#7DBBA1', 400: '#4C9C7E',
+                                500: '#2C8264', 600: '#1F6B52', 700: '#195744', 800: '#154637', 900: '#123C30', 950: '#0A231C',
+                            },
+                            amber: {
+                                50: '#FFF8E5', 100: '#FEEDBF', 200: '#FDDC85', 300: '#FBC94A', 400: '#F7B81F',
+                                500: '#F2A900', 600: '#C98A00', 700: '#9C6A00', 800: '#704C00', 850: '#5E3F00', 900: '#4A3200', 950: '#2B1D00',
+                            },
+                            // Neutral greys tinted toward the brand green, used across dashboards and older pages
+                            slate: {
+                                50: '#F6F8F7', 100: '#EEF2F0', 150: '#E6ECE9', 200: '#DDE6E2', 300: '#C3D0CA', 400: '#9AA8A2',
+                                500: '#6B7A74', 600: '#4F5D57', 700: '#3D4A45', 800: '#24312C', 900: '#163229', 950: '#0C2A21',
+                            // In-between shades used by the dashboards (Tailwind doesn't ship these)
+                            250: '#D0DBD6', 350: '#AEBCB6', 450: '#83918B', 650: '#465450', 750: '#2F3D38', 850: '#1C2B26',
+                            },
+                            darkslate: '#123C30',
+                        },
+                    },
+                },
             }
-        }
-    </script>
-    
-    <!-- AlpineJS for animations and toggle states -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+        </script>
+    @endif
 
     <style>
-        .glassmorphism {
-            background: rgba(255, 255, 255, 0.75);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-        }
+        body { font-feature-settings: "ss01"; }
+        h1, h2, h3, .font-display { font-family: "Bricolage Grotesque", "Hanken Grotesk", sans-serif; letter-spacing: -0.015em; }
+        .tabular { font-variant-numeric: tabular-nums; }
+        .partner-marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+        .partner-track { animation: partner-scroll var(--partner-speed, 30s) linear infinite; }
+        .partner-marquee:hover .partner-track, .partner-marquee:focus-within .partner-track { animation-play-state: paused; }
+        @@keyframes partner-scroll { from { transform: translateX(0); } to { transform: translateX(calc(-100% / 6)); } }
+        @@media (prefers-reduced-motion: reduce) { .partner-track { animation: none; flex-wrap: wrap; width: auto; } .partner-track > li[aria-hidden] { display: none; } }
+        :focus-visible { outline: 2px solid #1F6B52; outline-offset: 2px; border-radius: 6px; }
+        .field { width: 100%; background: #fff; border: 1px solid #DDE6E2; border-radius: 10px; padding: .7rem .9rem; font-size: .925rem; color: #123C30; transition: border-color .15s, box-shadow .15s; }
+        .field:focus { outline: none; border-color: #1F6B52; box-shadow: 0 0 0 3px rgba(31,107,82,.15); }
+        .field-label { display: block; font-size: .8rem; font-weight: 600; color: #3D4A45; margin-bottom: .35rem; }
+        .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #1F6B52; color: #fff; font-weight: 600; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
+        .btn-primary:hover { background: #195744; }
+        .btn-accent { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #F2A900; color: #123C30; font-weight: 700; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
+        .btn-accent:hover { background: #F7B81F; }
+        .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 1px solid #DDE6E2; background: #fff; color: #123C30; font-weight: 600; border-radius: 10px; padding: .65rem 1rem; transition: border-color .15s, background .15s; }
+        .btn-ghost:hover { border-color: #1F6B52; }
+        [x-cloak] { display: none !important; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
     </style>
+    @livewireStyles
     @yield('styles')
 </head>
-<body class="bg-[#f8fafc] text-slate-800 antialiased font-sans flex flex-col min-h-screen">
+<body class="bg-paper text-[#3D4A45] antialiased font-sans flex flex-col min-h-screen">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] bg-white px-4 py-2 rounded-lg shadow">Skip to content</a>
 
-    <!-- Top Bar Info -->
-    <div class="bg-slate-950 text-slate-400 text-xs py-2.5 px-4 border-b border-slate-900 hidden md:block">
-        <div class="max-w-7xl mx-auto flex justify-between items-center">
-            <div class="flex items-center gap-6">
-                @if($settings->contact_address)
-                <div class="flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                    <span>{{ $settings->contact_address }}</span>
-                </div>
-                @endif
-                @if($settings->contact_phone)
-                <div class="flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
-                    <span>{{ $settings->contact_phone }}</span>
-                </div>
-                @endif
-            </div>
-            <div class="flex items-center gap-4">
-                <span>Mon to Sat  -  09:00 to 21:00</span>
-                <span class="text-slate-800">|</span>
-                <a href="/admin/login" class="text-slate-300 hover:text-amber-500 transition-colors font-medium">Agent Login</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Header / Navbar -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 w-full transition-all duration-300 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-            <!-- Logo -->
-            <a href="{{ route('home') }}" class="flex items-center gap-2 group">
-                <span class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-amber-400 font-bold text-xl shadow-lg shadow-amber-500/10 group-hover:scale-105 transition-all">{{ substr($settings->site_name ?? 'Homelist', 0, 1) }}</span>
-                <span class="text-2xl font-black tracking-tight text-slate-900">{{ $settings->site_name ?? 'Homelist' }}</span>
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-mist" x-data="{ open: false }" @keydown.escape.window="open = false">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center justify-between gap-6">
+            <a href="{{ route('home') }}" class="flex items-center gap-2.5 shrink-0" aria-label="{{ $siteName }} home">
+                {{-- Logo uploaded in Site Settings wins; otherwise the green/yellow brand logo --}}
+                <img src="{{ $settings->site_logo ? asset('storage/' . $settings->site_logo) : asset('images/logo.png') }}"
+                     alt="{{ $siteName }}" width="165" height="56" class="h-11 lg:h-14 w-auto">
             </a>
 
-            <!-- Navigation Links -->
-            <nav class="hidden md:flex items-center gap-8 font-bold text-xs tracking-wider">
-                <a href="{{ route('home') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase {{ request()->routeIs('home') ? 'text-amber-500 font-extrabold' : '' }}">Home</a>
-                <a href="{{ route('properties.index') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase {{ request()->routeIs('properties.*') ? 'text-amber-500 font-extrabold' : '' }}">Properties</a>
-                <a href="{{ route('pages.about') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase {{ request()->routeIs('pages.about') ? 'text-amber-500 font-extrabold' : '' }}">About</a>
-                <a href="{{ route('pages.blog') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase {{ request()->routeIs('pages.blog') ? 'text-amber-500 font-extrabold' : '' }}">Blog</a>
-                <a href="{{ route('pages.contact') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase {{ request()->routeIs('pages.contact') ? 'text-amber-500 font-extrabold' : '' }}">Contact</a>
+            <nav class="hidden lg:flex items-center gap-0.5 text-[15px] font-medium" aria-label="Main">
+                @foreach($navLinks as $link)
+                    @continue(!empty($link['mobileOnly']))
+                    <a href="{{ route($link['route']) }}"
+                       class="whitespace-nowrap px-2.5 py-2 rounded-lg transition-colors {{ $link['active'] ? 'text-neem bg-primary-50' : 'text-[#3D4A45] hover:text-neem hover:bg-paper' }}"
+                       @if($link['active']) aria-current="page" @endif>
+                        {{ $link['label'] }}
+                        @if(!empty($link['badge']))
+                            <span class="ml-1 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-neem text-[11px] font-bold tabular">{{ $link['badge'] }}</span>
+                        @endif
+                    </a>
+                @endforeach
             </nav>
 
-            <!-- CTA Actions -->
-            <div class="flex items-center gap-4 text-xs tracking-wider font-bold">
-                <a href="{{ route('compare') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase mr-2 flex items-center gap-1">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"></path></svg>
-                    Compare
-                </a>
-
+            <div class="hidden lg:flex items-center gap-2 text-[15px] font-medium">
+                @if($settings->contact_phone)
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->contact_phone) }}" class="hidden xl:inline whitespace-nowrap px-3 py-2 text-[#3D4A45] hover:text-neem tabular">{{ $settings->contact_phone }}</a>
+                @endif
                 @auth
-                    <a href="{{ route('dashboard') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase">My Dashboard</a>
-                    <a href="{{ route('logout') }}" class="text-red-500 hover:text-red-600 transition-colors uppercase">Logout</a>
+                    <a href="{{ route('dashboard') }}" class="btn-ghost">My account</a>
+                    <a href="{{ route('logout') }}" class="px-3 py-2 text-[#6B7A74] hover:text-red-600">Log out</a>
                 @else
-                    <a href="{{ route('login') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase">Login</a>
-                    <a href="{{ route('register') }}" class="text-slate-700 hover:text-amber-500 transition-colors uppercase">Register</a>
+                    <a href="{{ route('login') }}" class="px-3 py-2 text-[#3D4A45] hover:text-neem">Log in</a>
+                    <a href="{{ route('register', ['role' => 'agent']) }}" class="btn-primary !py-2.5">List a property</a>
                 @endauth
-
-                <a href="{{ route('properties.index') }}" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-5 rounded-xl shadow-sm transition-all duration-200 uppercase">Browse Listings</a>
             </div>
+
+            <button type="button" class="lg:hidden -mr-2 p-2 rounded-lg text-neem" @click="open = !open" :aria-expanded="open.toString()" aria-controls="mobile-nav" aria-label="Open menu">
+                <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <svg x-show="open" x-cloak class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+
+        <div id="mobile-nav" x-show="open" x-cloak x-transition.opacity class="lg:hidden border-t border-mist bg-white">
+            <nav class="max-w-7xl mx-auto px-4 py-3 flex flex-col text-base font-medium" aria-label="Mobile">
+                @foreach($navLinks as $link)
+                    <a href="{{ route($link['route']) }}" class="py-3 border-b border-mist/70 flex justify-between {{ $link['active'] ? 'text-primary-600' : 'text-neem' }}">
+                        {{ $link['label'] }}
+                        @if(!empty($link['badge']))<span class="text-sm text-[#6B7A74] tabular">{{ $link['badge'] }} selected</span>@endif
+                    </a>
+                @endforeach
+                <div class="grid grid-cols-2 gap-3 pt-4 pb-2">
+                    @auth
+                        <a href="{{ route('dashboard') }}" class="btn-primary">My account</a>
+                        <a href="{{ route('logout') }}" class="btn-ghost">Log out</a>
+                    @else
+                        <a href="{{ route('login') }}" class="btn-ghost">Log in</a>
+                        <a href="{{ route('register') }}" class="btn-primary">Sign up</a>
+                    @endauth
+                </div>
+            </nav>
         </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="flex-grow">
-        @if(session('success'))
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6" x-data="{ show: true }" x-show="show" x-transition>
-                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        <span class="font-medium">{{ session('success') }}</span>
+    <main id="main" class="flex-grow">
+        {{-- Dashboards show their own messages; avoid printing them twice --}}
+        @if(!request()->routeIs('agent.*', 'customer.*') && (session('success') || session('error') || session('message') || (isset($errors) && $errors->any())))
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-3" role="status" aria-live="polite">
+                @foreach(['success' => session('success') ?: session('message'), 'error' => session('error')] as $kind => $msg)
+                    @if($msg)
+                        <div x-data="{ show: true }" x-show="show"
+                             class="{{ $kind === 'success' ? 'bg-primary-50 border-primary-200 text-primary-800' : 'bg-red-50 border-red-200 text-red-800' }} border rounded-xl px-4 py-3 flex items-start justify-between gap-4">
+                            <p class="font-medium">{{ $msg }}</p>
+                            <button type="button" @click="show = false" class="shrink-0 opacity-60 hover:opacity-100" aria-label="Dismiss">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                            </button>
+                        </div>
+                    @endif
+                @endforeach
+                @if(isset($errors) && $errors->any() && !request()->routeIs('login', 'register', 'password.*'))
+                    <div class="bg-red-50 border border-red-200 text-red-800 rounded-xl px-4 py-3">
+                        <p class="font-semibold">Your message wasn't sent. Please fix:</p>
+                        <ul class="list-disc pl-5 mt-1 text-sm">
+                            @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                        </ul>
                     </div>
-                    <button @click="show = false" class="text-emerald-500 hover:text-emerald-800"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
-                </div>
+                @endif
             </div>
         @endif
 
@@ -149,118 +226,124 @@
         @endisset
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-slate-950 text-slate-400 py-16 mt-20 border-t border-slate-900 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12 relative z-10">
-            <!-- Brand & Bio -->
-            <div class="space-y-6">
-                <a href="{{ route('home') }}" class="flex items-center gap-2 group">
-                    <span class="w-10 h-10 bg-gradient-to-tr from-amber-500 to-yellow-400 rounded-xl flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg shadow-amber-500/10">{{ substr($settings->site_name ?? 'Homelist', 0, 1) }}</span>
-                    <span class="text-2xl font-black text-white tracking-tight">{{ $settings->site_name ?? 'Homelist' }}</span>
+    <footer class="bg-neem text-[#B9CCC4] mt-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 grid grid-cols-2 md:grid-cols-12 gap-10">
+            <div class="col-span-2 md:col-span-5 space-y-5">
+                <a href="{{ route('home') }}" class="inline-block" aria-label="{{ $siteName }} home">
+                    <img src="{{ asset('images/logo-light.png') }}" alt="{{ $siteName }}" width="165" height="56" class="h-14 w-auto" loading="lazy">
                 </a>
-                <p class="text-slate-400 leading-relaxed text-sm">
-                    {{ $settings->footer_text ?? ($settings->site_description ?? 'The leading real estate marketplace to buy, rent, or lease premium properties. Serving Madhya Pradesh, Maharashtra, and beyond.') }}
+                <p class="max-w-sm leading-relaxed">
+                    {{ $settings->footer_text ?? ($settings->site_description ?? 'Homes, plots and commercial property across Madhya Pradesh and Maharashtra.') }}
                 </p>
-                @if(($settings->social_facebook || $settings->social_twitter || $settings->social_instagram || $settings->social_youtube || $settings->social_linkedin))
-                    <div class="flex gap-3 pt-2">
-                        @if($settings->social_facebook)
-                            <a href="{{ $settings->social_facebook }}" target="_blank" class="w-9 h-9 bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-300 rounded-xl flex items-center justify-center transition-all">
-                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1V12h3v3h-3v6.8c4.56-.93 8-4.96 8-9.8z"/></svg>
-                            </a>
-                        @endif
-                        @if($settings->social_twitter)
-                            <a href="{{ $settings->social_twitter }}" target="_blank" class="w-9 h-9 bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-300 rounded-xl flex items-center justify-center transition-all">
-                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                            </a>
-                        @endif
-                        @if($settings->social_instagram)
-                            <a href="{{ $settings->social_instagram }}" target="_blank" class="w-9 h-9 bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-300 rounded-xl flex items-center justify-center transition-all">
-                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-                            </a>
-                        @endif
-                        @if($settings->social_linkedin)
-                            <a href="{{ $settings->social_linkedin }}" target="_blank" class="w-9 h-9 bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-300 rounded-xl flex items-center justify-center transition-all">
-                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.779-1.75-1.75s.784-1.75 1.75-1.75 1.75.779 1.75 1.75-.784 1.75-1.75 1.75zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-                            </a>
-                        @endif
-                    </div>
+                @php
+                    $socials = array_filter([
+                        'Facebook' => $settings->social_facebook,
+                        'X' => $settings->social_twitter,
+                        'Instagram' => $settings->social_instagram,
+                        'YouTube' => $settings->social_youtube,
+                        'LinkedIn' => $settings->social_linkedin,
+                    ]);
+                @endphp
+                @if($socials)
+                    <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+                        @foreach($socials as $label => $url)
+                            <li><a href="{{ $url }}" target="_blank" rel="noopener" class="text-white hover:text-amber-400">{{ $label }}</a></li>
+                        @endforeach
+                    </ul>
                 @endif
             </div>
 
-            <!-- Quick Links -->
-            <div>
-                <h4 class="text-white font-bold text-sm mb-6 uppercase tracking-wider">Useful Links</h4>
-                <ul class="space-y-3.5 text-sm">
-                    <li><a href="{{ route('home') }}" class="hover:text-amber-500 transition-colors">Home</a></li>
-                    <li><a href="{{ route('properties.index') }}" class="hover:text-amber-500 transition-colors">Properties</a></li>
-                    <li><a href="{{ route('pages.about') }}" class="hover:text-amber-500 transition-colors">About Us</a></li>
-                    <li><a href="{{ route('pages.blog') }}" class="hover:text-amber-500 transition-colors">Blog & News</a></li>
-                    <li><a href="{{ route('pages.contact') }}" class="hover:text-amber-500 transition-colors">Contact Support</a></li>
+            <div class="md:col-span-2">
+                <h2 class="text-white font-semibold text-base mb-4">Explore</h2>
+                <ul class="space-y-2.5">
+                    <li><a href="{{ route('properties.index') }}" class="hover:text-white">All properties</a></li>
+                    <li><a href="{{ route('compare') }}" class="hover:text-white">Compare</a></li>
+                    <li><a href="{{ route('agents.index') }}" class="hover:text-white">Agents &amp; reviews</a></li>
+                    <li><a href="{{ route('pages.emi') }}" class="hover:text-white">EMI calculator</a></li>
+                    <li><a href="{{ route('pages.about') }}" class="hover:text-white">About us</a></li>
+                    <li><a href="{{ route('pages.blog') }}" class="hover:text-white">Blog</a></li>
+                    <li><a href="{{ route('pages.contact') }}" class="hover:text-white">Contact</a></li>
                 </ul>
             </div>
 
-            <!-- Popular Cities -->
-            <div>
-                <h4 class="text-white font-bold text-sm mb-6 uppercase tracking-wider">Popular Cities</h4>
-                <ul class="space-y-3.5 text-sm">
-                    <li><a href="/search?city_id=2" class="hover:text-amber-500 transition-colors">Nagpur Properties</a></li>
-                    <li><a href="/search?city_id=1" class="hover:text-amber-500 transition-colors">Indore Properties</a></li>
-                    <li><a href="/search?city_id=3" class="hover:text-amber-500 transition-colors">Bhopal Properties</a></li>
-                    <li><a href="/search?city_id=4" class="hover:text-amber-500 transition-colors">Pune Properties</a></li>
+            <div class="md:col-span-2">
+                <h2 class="text-white font-semibold text-base mb-4">Cities</h2>
+                <ul class="space-y-2.5">
+                    @forelse($footerCities ?? [] as $city)
+                        <li><a href="{{ \App\Support\SeoUrl::listing($city->id) }}" class="hover:text-white">Property in {{ $city->name }}</a></li>
+                    @empty
+                        <li><a href="{{ route('properties.index') }}" class="hover:text-white">All locations</a></li>
+                    @endforelse
                 </ul>
             </div>
 
-            <!-- Get in Touch -->
-            <div>
-                <h4 class="text-white font-bold text-sm mb-6 uppercase tracking-wider">Get In Touch</h4>
-                <ul class="space-y-4 text-sm">
-                    @if($settings->contact_address)
-                    <li class="flex items-start gap-3">
-                        <svg class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                        <span>{{ $settings->contact_address }}</span>
-                    </li>
-                    @endif
+            <div class="col-span-2 md:col-span-3">
+                <h2 class="text-white font-semibold text-base mb-4">Talk to us</h2>
+                <ul class="space-y-3">
                     @if($settings->contact_phone)
-                    <li class="flex items-center gap-3">
-                        <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
-                        <span>{{ $settings->contact_phone }}</span>
-                    </li>
+                        <li><a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->contact_phone) }}" class="text-white hover:text-amber-400 font-medium tabular">{{ $settings->contact_phone }}</a></li>
+                    @endif
+                    @if($settings->contact_whatsapp)
+                        <li><a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings->contact_whatsapp) }}" target="_blank" rel="noopener" class="hover:text-white">WhatsApp us</a></li>
                     @endif
                     @if($settings->contact_email)
-                    <li class="flex items-center gap-3">
-                        <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                        <span><a href="mailto:{{ $settings->contact_email }}" class="hover:text-amber-500 transition-colors">{{ $settings->contact_email }}</a></span>
-                    </li>
+                        <li><a href="mailto:{{ $settings->contact_email }}" class="hover:text-white break-all">{{ $settings->contact_email }}</a></li>
                     @endif
+                    @if($settings->contact_address)
+                        <li class="leading-relaxed">{{ $settings->contact_address }}</li>
+                    @endif
+                    <li class="text-sm">Mon–Sat, 9:00 am – 9:00 pm</li>
                 </ul>
             </div>
         </div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
-            <p>&copy; {{ date('Y') }} {{ $settings->site_name ?? 'Homelist' }} Real Estate Portal. All rights reserved.</p>
-            <div class="inline-flex items-center gap-2 bg-slate-900/90 text-slate-400 border border-slate-800 px-3.5 py-1.5 rounded-full text-xs font-medium">
-                <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                </svg>
-                <span>Total Website Views: <strong class="text-white font-bold">{{ number_format($settings->website_views ?? 0) }}</strong></span>
+        @if(!empty($visitorStats))
+            {{-- Visitor counter: unique people (not page hits), India time --}}
+            <div class="border-t border-white/10">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-10">
+                    <p class="flex items-center gap-2.5 text-white font-semibold shrink-0">
+                        <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
+                            <span class="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                        </span>
+                        <span><span class="tabular">{{ number_format(max(1, $visitorStats['online'])) }}</span> {{ max(1, $visitorStats['online']) === 1 ? 'person' : 'people' }} browsing now</span>
+                    </p>
+                    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 lg:ml-auto">
+                        @foreach([
+                            'today' => 'Visitors today',
+                            'week' => 'This week',
+                            'month' => 'This month',
+                            'all_time' => 'All time',
+                        ] as $key => $label)
+                            <div class="sm:border-l sm:first:border-l-0 border-white/10 sm:pl-8 sm:first:pl-0">
+                                <dt class="text-xs text-[#B9CCC4]">{{ $label }}</dt>
+                                <dd class="font-display text-2xl font-bold tabular {{ $key === 'today' ? 'text-amber-400' : 'text-white' }}">{{ number_format($visitorStats[$key]) }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </div>
+            </div>
+        @endif
+        <div class="border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row gap-3 justify-between text-sm">
+                <p>&copy; {{ date('Y') }} {{ $siteName }}. All rights reserved.
+                    <a href="{{ route('pages.privacy') }}" class="ml-3 hover:text-white">Privacy policy</a>
+                    <a href="{{ route('pages.terms') }}" class="ml-3 hover:text-white">Terms</a>
+                </p>
+                <p>Unique visitors, counted once per day</p>
             </div>
         </div>
     </footer>
 
-    <!-- Floating WhatsApp Button -->
     @if($settings->contact_whatsapp)
-    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings->contact_whatsapp) }}?text=Hello,%20I%20am%20interested%20in%20listings%20on%20{{ urlencode($settings->site_name ?? 'Homelist') }}" 
-       target="_blank" 
-       rel="noopener"
-       class="fixed bottom-6 right-6 bg-[#25D366] hover:bg-[#20ba5a] text-white p-4 rounded-full shadow-2xl z-50 hover:scale-110 active:scale-95 transition-all duration-300 flex items-center justify-center group animate-bounce" 
-       style="animation-duration: 2s;"
-       aria-label="Chat on WhatsApp">
-        <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
-            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.428 2.008 13.99 1.01 11.993 1.01c-5.452 0-9.88 4.379-9.884 9.822-.001 1.778.476 3.51 1.38 5.02L2.485 20.87l4.162-1.716zM17.47 14.8c-.29-.145-1.712-.845-1.977-.94-.266-.096-.46-.145-.653.145-.193.29-.748.94-.917 1.133-.169.193-.338.217-.628.072-1.488-.743-2.434-1.343-3.411-3.02-.256-.44-.067-.678.078-.82.13-.129.29-.338.435-.507.145-.169.193-.29.29-.483.097-.193.048-.361-.024-.506-.072-.145-.653-1.571-.895-2.152-.236-.569-.475-.492-.653-.501-.17-.008-.364-.01-.559-.01-.195 0-.51.072-.776.361-.266.29-1.016.992-1.016 2.417s1.036 2.798 1.18 2.99c.145.193 2.036 3.111 4.933 4.363.688.298 1.227.476 1.646.609.693.22 1.324.19 1.823.11.556-.09 1.712-.699 1.953-1.376.242-.678.242-1.258.17-1.376-.073-.118-.266-.19-.556-.34z"/>
-        </svg>
-    </a>
+        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings->contact_whatsapp) }}?text={{ urlencode('Hello, I found you on ' . $siteName . ' and have a question about a property.') }}"
+           target="_blank" rel="noopener"
+           class="fixed bottom-5 right-5 z-40 bg-[#25D366] hover:bg-[#1FBE5B] text-white h-14 w-14 rounded-full shadow-lg flex items-center justify-center transition-colors"
+           aria-label="Chat with us on WhatsApp">
+            <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.946C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.82 9.82 0 001.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+        </a>
     @endif
 
+    @livewireScripts
     @yield('scripts')
 </body>
 </html>

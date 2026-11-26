@@ -24,6 +24,13 @@ class Register extends Component
         'role' => 'required|in:customer,agent',
     ];
 
+    public function mount()
+    {
+        if (in_array(request()->query('role'), ['customer', 'agent'], true)) {
+            $this->role = request()->query('role');
+        }
+    }
+
     public function register()
     {
         $this->validate();
@@ -67,6 +74,6 @@ class Register extends Component
 
     public function render()
     {
-        return view('livewire.auth.register')->layout('layouts.app');
+        return view('livewire.auth.register')->layout('layouts.app')->title('Create an account');
     }
 }

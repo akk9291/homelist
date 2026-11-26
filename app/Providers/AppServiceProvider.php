@@ -31,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Site-styled page numbers (the default view switches to dark mode on dark-theme computers)
+        \Illuminate\Pagination\Paginator::defaultView('partials.pagination');
+
         // Share settings globally
         $settingsObj = null;
         if (!app()->runningInConsole() || app()->runningUnitTests()) {
@@ -45,8 +48,8 @@ class AppServiceProvider extends ServiceProvider
                 'site_title' => 'Homelist Real Estate Portal',
                 'site_description' => 'Find your dream house, commercial properties, and lands with Homelist.',
                 'contact_email' => 'info@homelist.co.in',
-                'contact_phone' => '+91 98265 23333',
-                'contact_whatsapp' => '+91 98265 23333',
+                'contact_phone' => '+91 98264 15006',
+                'contact_whatsapp' => '+91 98264 15006',
                 'contact_address' => '120, Silver Business Park, A.B. Road, Indore, MP, India',
                 'contact_address_nagpur' => '45, Hingna Road, Mahajan Wadi, Nagpur, MH, India',
                 'social_facebook' => 'https://facebook.com',
@@ -58,6 +61,27 @@ class AppServiceProvider extends ServiceProvider
             ]);
             \Illuminate\Support\Facades\View::share('settings', $settingsObj);
         }
+
+        // Footer "Popular cities" links, built from real data instead of hard-coded IDs
+        \Illuminate\Support\Facades\View::composer('layouts.app', function ($view) {
+            try {
+                $cities = \Illuminate\Support\Facades\Cache::remember('footer_cities', 600, function () {
+                    return \App\Models\City::withCount(['properties' => fn ($q) => $q->where('published', true)])
+                        ->orderByDesc('properties_count')
+                        ->take(5)
+                        ->get(['id', 'name']);
+                });
+            } catch (\Throwable $e) {
+                $cities = collect();
+            }
+            $view->with('footerCities', $cities);
+
+            try {
+                $view->with('visitorStats', \App\Support\VisitorStats::summary());
+            } catch (\Throwable $e) {
+                $view->with('visitorStats', null);
+            }
+        });
 
         // Apply SMTP Mail Configuration from database dynamically
         if ($settingsObj && $settingsObj->mail_host) {

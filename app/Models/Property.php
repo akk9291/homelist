@@ -182,6 +182,132 @@ class Property extends Model implements HasMedia
     }
 
     /**
+     * Plain-SQL keyword search across title, description, address, city and type.
+     * Works without any external search server.
+     */
+    public function scopeKeyword($query, ?string $keyword)
+    {
+        $keyword = trim((string) $keyword);
+        if ($keyword === '') {
+            return $query;
+        }
+
+        $terms = array_filter(preg_split('/\s+/', $keyword));
+
+        foreach ($terms as $term) {
+            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('title', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhere('address', 'like', $like)
+                    ->orWhereHas('city', fn ($c) => $c->where('name', 'like', $like))
+                    ->orWhereHas('type', fn ($t) => $t->where('name', 'like', $like));
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Best available image URL for cards and headers.
+     */
+    public function coverUrl(string $conversion = 'thumb'): string
+    {
+        $url = $this->getFirstMediaUrl('featured', $conversion) ?: $this->getFirstMediaUrl('featured');
+
+        if (!$url && $this->featured_image) {
+            $url = static::publicUrl($this->featured_image);
+        }
+
+        // Fall back to the first gallery photo uploaded from the agent dashboard
+        if (!$url && $this->relationLoaded('images') && $this->images->isNotEmpty()) {
+            $url = static::publicUrl($this->images->sortBy('sort_order')->first()->image);
+        }
+
+        return $url ?: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80';
+    }
+
+    /**
+     * Stored image paths come in three shapes: full URLs (WordPress import),
+     * "/storage/properties/..." (agent dashboard) and "properties/..." (admin).
+     */
+    public static function publicUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '//')) {
+            return $path;
+        }
+        $path = ltrim($path, '/');
+
+        return asset(str_starts_with($path, 'storage/') ? $path : 'storage/' . $path);
+    }
+
+    /**
+     * All gallery image URLs (featured first), for the detail page viewer.
+     */
+    public function galleryUrls(): array
+    {
+        $urls = [$this->coverUrl('large')];
+        foreach ($this->getMedia('gallery') as $media) {
+            $urls[] = $media->hasGeneratedConversion('large') ? $media->getUrl('large') : $media->getUrl();
+        }
+        // Photos uploaded from the agent dashboard live in property_images
+        foreach ($this->images->sortBy('sort_order') as $image) {
+            if ($url = static::publicUrl($image->image)) {
+                $urls[] = $url;
+            }
+        }
+
+        return array_values(array_unique($urls));
+    }
+
+    /**
+     * Short Indian price, e.g. ₹85 L, ₹1.25 Cr. Zero means "price on request".
+     */
+    public function getPriceLabelAttribute(): string
+    {
+        return static::shortInr((float) $this->price);
+    }
+
+    /**
+     * Full Indian-grouped price, e.g. ₹1,25,00,000.
+     */
+    public function getPriceFullAttribute(): string
+    {
+        return (float) $this->price > 0 ? '₹' . static::indianNumber((float) $this->price) : 'Price on request';
+    }
+
+    public static function shortInr(float $amount): string
+    {
+        if ($amount <= 0) {
+            return 'Price on request';
+        }
+        if ($amount >= 10000000) {
+            return '₹' . rtrim(rtrim(number_format($amount / 10000000, 2), '0'), '.') . ' Cr';
+        }
+        if ($amount >= 100000) {
+            return '₹' . rtrim(rtrim(number_format($amount / 100000, 2), '0'), '.') . ' L';
+        }
+
+        return '₹' . static::indianNumber($amount);
+    }
+
+    public static function indianNumber(float $amount): string
+    {
+        $whole = (string) (int) round($amount);
+        if (strlen($whole) <= 3) {
+            return $whole;
+        }
+        $last3 = substr($whole, -3);
+        $rest = substr($whole, 0, -3);
+        $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest);
+
+        return $rest . ',' . $last3;
+    }
+
+    /**
      * Scope a query to filter by custom field values.
      */
     public function scopeWithCustomFieldFilters($query, array $filters)

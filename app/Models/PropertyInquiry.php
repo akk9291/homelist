@@ -11,6 +11,8 @@ class PropertyInquiry extends Model
 
     protected $fillable = [
         'property_id',
+        'agent_id',
+        'subject',
         'name',
         'email',
         'phone',

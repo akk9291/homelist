@@ -13,13 +13,14 @@ class StatsOverviewWidget extends BaseWidget
 {
     protected static ?int $sort = 1;
 
+    protected ?string $heading = 'Business';
+
     protected function getStats(): array
     {
         $totalRevenue = Payment::where('payment_status', 'completed')->sum('total_amount');
         $activeSubs = UserSubscription::where('status', 'active')->count();
         $totalProperties = Property::count();
         $totalAgents = Agent::count();
-        $totalWebsiteViews = \App\Models\Setting::current()?->website_views ?? 0;
         $totalInquiries = \App\Models\PropertyInquiry::count();
 
         return [
@@ -27,11 +28,6 @@ class StatsOverviewWidget extends BaseWidget
                 ->description('Sum of completed transactions')
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('success'),
-
-            Stat::make('Website Traffic', number_format($totalWebsiteViews) . ' Views')
-                ->description('Total portal visitors')
-                ->descriptionIcon('heroicon-m-eye')
-                ->color('primary'),
 
             Stat::make('Total Leads / Inquiries', number_format($totalInquiries))
                 ->description('Customer property inquiries')

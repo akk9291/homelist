@@ -23,4 +23,11 @@ class PropertyType extends Model
     {
         return $this->morphOne(SeoMeta::class, 'seoable');
     }
+
+    protected static function booted(): void
+    {
+        // New or renamed slugs must show up in the SEO URLs right away
+        static::saved(fn () => \App\Support\SeoUrl::forget());
+        static::deleted(fn () => \App\Support\SeoUrl::forget());
+    }
 }

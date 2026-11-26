@@ -27,8 +27,27 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            // Use the site name from Site Settings instead of APP_NAME ("Laravel")
+            ->brandName(function () {
+                try {
+                    return \App\Models\Setting::current()?->site_name ?: 'Homelist';
+                } catch (\Throwable $e) {
+                    return 'Homelist';
+                }
+            })
+            ->favicon(asset('favicon-32.png'))
+            ->brandLogo(asset('images/logo.png'))
+            ->darkModeBrandLogo(asset('images/logo-light.png'))
+            ->brandLogoHeight('2.75rem')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#1F6B52'),
+                'warning' => Color::Amber,
+            ])
+            ->navigationItems([
+                \Filament\Navigation\NavigationItem::make('View website')
+                    ->url('/', shouldOpenInNewTab: true)
+                    ->icon('heroicon-o-globe-alt')
+                    ->sort(-1),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

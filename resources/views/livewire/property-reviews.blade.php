@@ -1,7 +1,7 @@
-<div class="bg-white rounded-3xl border border-slate-100 p-8 shadow-sm space-y-8">
+<div class="bg-white rounded-[14px] border border-mist p-6 sm:p-8 space-y-8">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
         <div>
-            <h3 class="text-2xl font-black text-slate-900">Reviews & Ratings</h3>
+            <h3 class="font-display text-2xl font-bold text-neem">Reviews</h3>
             <p class="text-slate-400 text-sm mt-1">Read feedback from other users or post your own experience.</p>
         </div>
         <div class="flex items-center gap-3">
@@ -47,14 +47,14 @@
                     @error('comment') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-xl shadow-lg transition-colors">
+                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-neem font-bold px-6 py-3 rounded-xl transition-colors">
                     Submit Review
                 </button>
             </form>
         @else
             <div class="bg-slate-50 border border-slate-100 rounded-2xl p-5 text-center">
                 <p class="text-slate-500 text-sm">Please log in to leave a review and rating for this property.</p>
-                <a href="{{ route('login') }}" class="inline-block bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow-md mt-4 transition-colors">Log In / Sign Up</a>
+                <a href="{{ route('login') }}" class="inline-block bg-amber-500 hover:bg-amber-600 text-neem font-bold px-6 py-2.5 rounded-xl text-sm mt-4 transition-colors">Log In / Sign Up</a>
             </div>
         @endif
     </div>
@@ -64,11 +64,11 @@
         @forelse($reviews as $rev)
             <div class="flex gap-4">
                 <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-700 flex-shrink-0">
-                    {{ strtoupper(substr($rev->user->name, 0, 1)) }}
+                    {{ strtoupper(substr($rev->user?->name ?? 'A', 0, 1)) }}
                 </div>
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-900 text-sm">{{ $rev->user->name }}</span>
+                        <span class="font-bold text-slate-900 text-sm">{{ $rev->user?->name ?? 'Former user' }}</span>
                         <!-- Stars -->
                         <div class="flex text-amber-400">
                             @for($s = 1; $s <= 5; $s++)

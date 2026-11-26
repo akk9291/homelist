@@ -49,6 +49,7 @@ class PropertyInquiryResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('property.title')
                     ->label('Property')
+                    ->placeholder(fn (PropertyInquiry $record) => $record->subject ?: 'General enquiry')
                     ->searchable()
                     ->sortable()
                     ->limit(35),
