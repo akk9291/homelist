@@ -17,7 +17,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @if($settings->site_favicon)
+    @php
+        $publicDisk = \Illuminate\Support\Facades\Storage::disk('public');
+        $hasFavicon = $settings->site_favicon && $publicDisk->exists($settings->site_favicon);
+        $hasLogo = $settings->site_logo && $publicDisk->exists($settings->site_logo);
+    @endphp
+    @if($hasFavicon)
         <link rel="icon" href="{{ asset('storage/' . $settings->site_favicon) }}">
     @else
         <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
@@ -136,7 +141,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center justify-between gap-6">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 shrink-0" aria-label="{{ $siteName }} home">
                 {{-- Logo uploaded in Site Settings wins; otherwise the green/yellow brand logo --}}
-                <img src="{{ $settings->site_logo ? asset('storage/' . $settings->site_logo) : asset('images/logo.png') }}"
+                <img src="{{ $hasLogo ? asset('storage/' . $settings->site_logo) : asset('images/logo.png') }}"
                      alt="{{ $siteName }}" width="165" height="56" class="h-11 lg:h-14 w-auto">
             </a>
 
