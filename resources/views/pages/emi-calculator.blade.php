@@ -34,7 +34,7 @@
                     <label for="emi-price" class="font-semibold text-neem">Property price</label>
                     <span class="font-display text-xl font-bold text-neem tabular" x-text="short(price)"></span>
                 </div>
-                <input id="emi-price-range" type="range" min="500000" max="100000000" step="100000" x-model.number="price" class="w-full mt-3 accent-[#2A4470]" aria-label="Property price slider">
+                <input id="emi-price-range" type="range" min="500000" max="100000000" step="100000" x-model.number="price" class="w-full mt-3 accent-[#13213C]" aria-label="Property price slider">
                 <div class="mt-3 flex items-center gap-2">
                     <span class="text-[#667189]">₹</span>
                     <input id="emi-price" type="number" min="100000" step="10000" x-model.number="price" class="field !py-2 tabular">
@@ -46,7 +46,7 @@
                     <label for="emi-down" class="font-semibold text-neem">Down payment</label>
                     <span class="font-display text-xl font-bold text-neem tabular"><span x-text="short(down)"></span> <span class="text-sm font-sans font-normal text-[#667189]" x-text="'(' + downPct() + '%)'"></span></span>
                 </div>
-                <input type="range" min="0" :max="price" step="50000" x-model.number="down" class="w-full mt-3 accent-[#2A4470]" aria-label="Down payment slider">
+                <input type="range" min="0" :max="price" step="50000" x-model.number="down" class="w-full mt-3 accent-[#13213C]" aria-label="Down payment slider">
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                     <span class="text-[#667189]">₹</span>
                     <input id="emi-down" type="number" min="0" step="10000" x-model.number="down" class="field !py-2 !w-48 tabular">
@@ -63,7 +63,7 @@
                         <label for="emi-rate" class="font-semibold text-neem">Interest rate</label>
                         <span class="font-display text-xl font-bold text-neem tabular" x-text="rate + '%'"></span>
                     </div>
-                    <input type="range" min="6" max="15" step="0.05" x-model.number="rate" class="w-full mt-3 accent-[#2A4470]" aria-label="Interest rate slider">
+                    <input type="range" min="6" max="15" step="0.05" x-model.number="rate" class="w-full mt-3 accent-[#13213C]" aria-label="Interest rate slider">
                     <input id="emi-rate" type="number" min="1" max="20" step="0.05" x-model.number="rate" class="field !py-2 mt-3 tabular">
                 </div>
                 <div>
@@ -71,7 +71,7 @@
                         <label for="emi-years" class="font-semibold text-neem">Loan tenure</label>
                         <span class="font-display text-xl font-bold text-neem tabular" x-text="years + ' years'"></span>
                     </div>
-                    <input type="range" min="1" max="30" step="1" x-model.number="years" class="w-full mt-3 accent-[#2A4470]" aria-label="Loan tenure slider">
+                    <input type="range" min="1" max="30" step="1" x-model.number="years" class="w-full mt-3 accent-[#13213C]" aria-label="Loan tenure slider">
                     <input id="emi-years" type="number" min="1" max="30" step="1" x-model.number="years" class="field !py-2 mt-3 tabular">
                 </div>
             </div>

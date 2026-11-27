@@ -88,7 +88,7 @@
                             // existing page and dashboard picks up the new palette automatically.
                             primary: {
                                 50: '#EEF2F8', 100: '#D9E1EE', 200: '#B3C2DB', 300: '#8AA0C4', 400: '#5E7BA8',
-                                500: '#3D5A8A', 600: '#2A4470', 700: '#213659', 800: '#1A2B48', 900: '#13213C', 950: '#0A1222',
+                                500: '#3D5A8A', 600: '#13213C', 700: '#0F1A30', 800: '#0C1628', 900: '#0A1222', 950: '#060B16',
                             },
                             amber: {
                                 50: '#FFF8E5', 100: '#FEEDBF', 200: '#FDDC85', 300: '#FBC94A', 400: '#F7B81F',
@@ -118,16 +118,16 @@
         .partner-marquee:hover .partner-track, .partner-marquee:focus-within .partner-track { animation-play-state: paused; }
         @@keyframes partner-scroll { from { transform: translateX(0); } to { transform: translateX(calc(-100% / 6)); } }
         @@media (prefers-reduced-motion: reduce) { .partner-track { animation: none; flex-wrap: wrap; width: auto; } .partner-track > li[aria-hidden] { display: none; } }
-        :focus-visible { outline: 2px solid #2A4470; outline-offset: 2px; border-radius: 6px; }
+        :focus-visible { outline: 2px solid #13213C; outline-offset: 2px; border-radius: 6px; }
         .field { width: 100%; background: #fff; border: 1px solid #DCE2EC; border-radius: 10px; padding: .7rem .9rem; font-size: .925rem; color: #13213C; transition: border-color .15s, box-shadow .15s; }
-        .field:focus { outline: none; border-color: #2A4470; box-shadow: 0 0 0 3px rgba(42,68,112,.15); }
+        .field:focus { outline: none; border-color: #13213C; box-shadow: 0 0 0 3px rgba(19,33,60,.15); }
         .field-label { display: block; font-size: .8rem; font-weight: 600; color: #3A4459; margin-bottom: .35rem; }
-        .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #2A4470; color: #fff; font-weight: 600; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
-        .btn-primary:hover { background: #213659; }
+        .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #13213C; color: #fff; font-weight: 600; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
+        .btn-primary:hover { background: #1D2F52; }
         .btn-accent { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #F2A900; color: #13213C; font-weight: 700; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
         .btn-accent:hover { background: #F7B81F; }
         .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 1px solid #DCE2EC; background: #fff; color: #13213C; font-weight: 600; border-radius: 10px; padding: .65rem 1rem; transition: border-color .15s, background .15s; }
-        .btn-ghost:hover { border-color: #2A4470; }
+        .btn-ghost:hover { border-color: #13213C; }
         [x-cloak] { display: none !important; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
     </style>

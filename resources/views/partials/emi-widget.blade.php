@@ -50,7 +50,7 @@
                     <label for="emiw-down" class="text-sm font-semibold text-[#3A4459]">Down payment</label>
                     <span class="text-sm font-bold text-neem tabular"><span x-text="short(down)"></span> (<span x-text="downPct"></span>%)</span>
                 </div>
-                <input type="range" min="0" max="90" step="5" x-model.number="downPct" class="w-full mt-2 accent-[#2A4470]" aria-label="Down payment percentage">
+                <input type="range" min="0" max="90" step="5" x-model.number="downPct" class="w-full mt-2 accent-[#13213C]" aria-label="Down payment percentage">
                 <input id="emiw-down" type="number" min="0" step="10000" :value="down" @change="down = $event.target.value" class="field !py-2 mt-2 tabular">
             </div>
 
@@ -64,7 +64,7 @@
                     <input id="emiw-years" type="number" min="1" max="30" step="1" x-model.number="years" class="field !py-2 mt-2 tabular">
                 </div>
             </div>
-            <input type="range" min="1" max="30" step="1" x-model.number="years" class="w-full accent-[#2A4470]" aria-label="Tenure in years">
+            <input type="range" min="1" max="30" step="1" x-model.number="years" class="w-full accent-[#13213C]" aria-label="Tenure in years">
         </div>
 
         <div class="bg-paper rounded-2xl p-6 border border-mist flex flex-col" aria-live="polite">
