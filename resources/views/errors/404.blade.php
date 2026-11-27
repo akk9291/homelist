@@ -7,7 +7,7 @@
 <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-16 pb-8 text-center">
     <p class="font-display text-7xl font-bold text-primary-600 tabular">404</p>
     <h1 class="mt-4 font-display text-3xl sm:text-4xl font-bold text-neem">This page isn't available</h1>
-    <p class="mt-3 text-lg text-[#6B7A74]">The listing may have been sold or removed, or the link is wrong. Search for similar properties instead.</p>
+    <p class="mt-3 text-lg text-[#667189]">The listing may have been sold or removed, or the link is wrong. Search for similar properties instead.</p>
 
     <form action="{{ route('properties.search') }}" method="GET" class="mt-8 flex flex-col sm:flex-row gap-2 max-w-xl mx-auto">
         <label for="nf-keyword" class="sr-only">Locality, project or keyword</label>

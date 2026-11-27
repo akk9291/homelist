@@ -13,7 +13,7 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
     <div class="max-w-3xl">
         <h1 class="font-display text-4xl sm:text-5xl font-bold text-neem leading-tight">Guides for buying, selling and renting</h1>
-        <p class="mt-4 text-lg text-[#6B7A74]">Practical advice on prices, paperwork and localities from the {{ $siteName }} team.</p>
+        <p class="mt-4 text-lg text-[#667189]">Practical advice on prices, paperwork and localities from the {{ $siteName }} team.</p>
     </div>
 
     @if($posts->count())
@@ -24,11 +24,11 @@
                     <img src="{{ $postImage($lead) }}" alt="" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500">
                 </div>
                 <div class="p-6 lg:p-10">
-                    <p class="text-sm text-[#6B7A74]">
+                    <p class="text-sm text-[#667189]">
                         {{ $lead->category?->name ?? 'Guide' }}@if($lead->published_at), {{ $lead->published_at->format('j M Y') }}@endif
                     </p>
                     <h2 class="mt-2 font-display text-3xl font-bold text-neem leading-tight group-hover:text-primary-600">{{ $lead->title }}</h2>
-                    <p class="mt-3 text-[#3D4A45] leading-relaxed">{{ Str::limit(strip_tags($lead->content), 220) }}</p>
+                    <p class="mt-3 text-[#3A4459] leading-relaxed">{{ Str::limit(strip_tags($lead->content), 220) }}</p>
                     <span class="mt-5 inline-block font-semibold text-primary-600">Read the article</span>
                 </div>
             </a>
@@ -42,9 +42,9 @@
                         <img src="{{ $postImage($post) }}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500">
                     </div>
                     <div class="p-5 flex flex-col flex-grow">
-                        <p class="text-sm text-[#6B7A74]">{{ $post->category?->name ?? 'Guide' }}@if($post->published_at), {{ $post->published_at->format('j M Y') }}@endif</p>
+                        <p class="text-sm text-[#667189]">{{ $post->category?->name ?? 'Guide' }}@if($post->published_at), {{ $post->published_at->format('j M Y') }}@endif</p>
                         <h2 class="mt-1.5 font-display text-xl font-bold text-neem leading-snug group-hover:text-primary-600">{{ $post->title }}</h2>
-                        <p class="mt-2 text-[#3D4A45] text-sm leading-relaxed line-clamp-3">{{ Str::limit(strip_tags($post->content), 160) }}</p>
+                        <p class="mt-2 text-[#3A4459] text-sm leading-relaxed line-clamp-3">{{ Str::limit(strip_tags($post->content), 160) }}</p>
                     </div>
                 </a>
             @endforeach
@@ -60,7 +60,7 @@
                     </div>
                     <div class="p-5 flex flex-col flex-grow">
                         <h2 class="font-display text-xl font-bold text-neem leading-snug">{{ $guide['title'] }}</h2>
-                        <p class="mt-2 text-[#3D4A45] text-sm leading-relaxed flex-grow">{{ $guide['excerpt'] }}</p>
+                        <p class="mt-2 text-[#3A4459] text-sm leading-relaxed flex-grow">{{ $guide['excerpt'] }}</p>
                         <a href="{{ $guide['link'] }}" class="mt-4 font-semibold text-primary-600 hover:underline">{{ $guide['cta'] }}</a>
                     </div>
                 </article>
@@ -68,7 +68,7 @@
         </div>
         @auth
             @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin', 'Content Manager']) || auth()->user()->role === 'admin')
-                <p class="mt-8 text-sm text-[#6B7A74]">Only you can see this note: publish posts from <a href="{{ url('/admin') }}" class="text-primary-600 font-semibold hover:underline">Admin → Blog posts</a> and they will replace these guides.</p>
+                <p class="mt-8 text-sm text-[#667189]">Only you can see this note: publish posts from <a href="{{ url('/admin') }}" class="text-primary-600 font-semibold hover:underline">Admin → Blog posts</a> and they will replace these guides.</p>
             @endif
         @endauth
     @endif

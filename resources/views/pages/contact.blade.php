@@ -7,37 +7,37 @@
     <div class="grid lg:grid-cols-12 gap-12">
         <div class="lg:col-span-5">
             <h1 class="font-display text-4xl sm:text-5xl font-bold text-neem leading-tight">Talk to the {{ $settings->site_name ?? 'Homelist' }} team</h1>
-            <p class="mt-4 text-lg text-[#6B7A74] max-w-md leading-relaxed">Questions about a listing, help choosing an area, or want to list your own property? Send a message and we'll reply within one working day.</p>
+            <p class="mt-4 text-lg text-[#667189] max-w-md leading-relaxed">Questions about a listing, help choosing an area, or want to list your own property? Send a message and we'll reply within one working day.</p>
 
             <dl class="mt-10 space-y-6">
                 @if($settings->contact_phone)
                     <div>
-                        <dt class="text-sm text-[#6B7A74]">Phone</dt>
+                        <dt class="text-sm text-[#667189]">Phone</dt>
                         <dd><a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->contact_phone) }}" class="font-display text-2xl font-bold text-neem hover:text-primary-600 tabular">{{ $settings->contact_phone }}</a></dd>
                     </div>
                 @endif
                 @if($settings->contact_whatsapp)
                     <div>
-                        <dt class="text-sm text-[#6B7A74]">WhatsApp</dt>
+                        <dt class="text-sm text-[#667189]">WhatsApp</dt>
                         <dd><a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings->contact_whatsapp) }}" target="_blank" rel="noopener" class="font-semibold text-neem hover:text-primary-600 tabular">{{ $settings->contact_whatsapp }}</a></dd>
                     </div>
                 @endif
                 @if($settings->contact_email)
                     <div>
-                        <dt class="text-sm text-[#6B7A74]">Email</dt>
+                        <dt class="text-sm text-[#667189]">Email</dt>
                         <dd><a href="mailto:{{ $settings->contact_email }}" class="font-semibold text-neem hover:text-primary-600 break-all">{{ $settings->contact_email }}</a></dd>
                     </div>
                 @endif
                 @if($settings->contact_address)
                     <div>
-                        <dt class="text-sm text-[#6B7A74]">Indore office</dt>
-                        <dd class="text-neem leading-relaxed">{{ $settings->contact_address }}<br><span class="text-sm text-[#6B7A74]">Mon–Sat, 10 am – 7 pm</span></dd>
+                        <dt class="text-sm text-[#667189]">Indore office</dt>
+                        <dd class="text-neem leading-relaxed">{{ $settings->contact_address }}<br><span class="text-sm text-[#667189]">Mon–Sat, 10 am – 7 pm</span></dd>
                     </div>
                 @endif
                 @if($settings->contact_address_nagpur)
                     <div>
-                        <dt class="text-sm text-[#6B7A74]">Nagpur branch</dt>
-                        <dd class="text-neem leading-relaxed">{{ $settings->contact_address_nagpur }}<br><span class="text-sm text-[#6B7A74]">Mon–Sat, 10 am – 6:30 pm</span></dd>
+                        <dt class="text-sm text-[#667189]">Nagpur branch</dt>
+                        <dd class="text-neem leading-relaxed">{{ $settings->contact_address_nagpur }}<br><span class="text-sm text-[#667189]">Mon–Sat, 10 am – 6:30 pm</span></dd>
                     </div>
                 @endif
             </dl>
@@ -59,7 +59,7 @@
                         @error('email')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label for="c-phone" class="field-label">Phone <span class="font-normal text-[#6B7A74]">(optional)</span></label>
+                        <label for="c-phone" class="field-label">Phone <span class="font-normal text-[#667189]">(optional)</span></label>
                         <input id="c-phone" type="tel" name="phone" value="{{ old('phone') }}" autocomplete="tel" placeholder="+91" class="field">
                     </div>
                     <div>

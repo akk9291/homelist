@@ -35,11 +35,11 @@
         <div class="space-y-6">
             <div>
                 <div class="flex justify-between items-baseline gap-3">
-                    <label for="emiw-price" class="text-sm font-semibold text-[#3D4A45]">Property price</label>
+                    <label for="emiw-price" class="text-sm font-semibold text-[#3A4459]">Property price</label>
                     <span class="text-sm font-bold text-neem tabular" x-text="short(price)"></span>
                 </div>
                 <input id="emiw-price" type="number" min="100000" step="10000" x-model.number="price" class="field !py-2 mt-2 tabular">
-                <p class="mt-1.5 text-xs text-[#6B7A74]">
+                <p class="mt-1.5 text-xs text-[#667189]">
                     <span x-show="price === listPrice">Listed price of this property.</span>
                     <button type="button" x-show="price !== listPrice" x-cloak @click="price = listPrice" class="font-semibold text-primary-600 hover:underline">Reset to listed price (<span x-text="short(listPrice)"></span>)</button>
                 </p>
@@ -47,30 +47,30 @@
 
             <div>
                 <div class="flex justify-between items-baseline gap-3">
-                    <label for="emiw-down" class="text-sm font-semibold text-[#3D4A45]">Down payment</label>
+                    <label for="emiw-down" class="text-sm font-semibold text-[#3A4459]">Down payment</label>
                     <span class="text-sm font-bold text-neem tabular"><span x-text="short(down)"></span> (<span x-text="downPct"></span>%)</span>
                 </div>
-                <input type="range" min="0" max="90" step="5" x-model.number="downPct" class="w-full mt-2 accent-[#1F6B52]" aria-label="Down payment percentage">
+                <input type="range" min="0" max="90" step="5" x-model.number="downPct" class="w-full mt-2 accent-[#2A4470]" aria-label="Down payment percentage">
                 <input id="emiw-down" type="number" min="0" step="10000" :value="down" @change="down = $event.target.value" class="field !py-2 mt-2 tabular">
             </div>
 
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label for="emiw-rate" class="text-sm font-semibold text-[#3D4A45]">Interest rate (%)</label>
+                    <label for="emiw-rate" class="text-sm font-semibold text-[#3A4459]">Interest rate (%)</label>
                     <input id="emiw-rate" type="number" min="1" max="20" step="0.05" x-model.number="rate" class="field !py-2 mt-2 tabular">
                 </div>
                 <div>
-                    <label for="emiw-years" class="text-sm font-semibold text-[#3D4A45]">Tenure (years)</label>
+                    <label for="emiw-years" class="text-sm font-semibold text-[#3A4459]">Tenure (years)</label>
                     <input id="emiw-years" type="number" min="1" max="30" step="1" x-model.number="years" class="field !py-2 mt-2 tabular">
                 </div>
             </div>
-            <input type="range" min="1" max="30" step="1" x-model.number="years" class="w-full accent-[#1F6B52]" aria-label="Tenure in years">
+            <input type="range" min="1" max="30" step="1" x-model.number="years" class="w-full accent-[#2A4470]" aria-label="Tenure in years">
         </div>
 
         <div class="bg-paper rounded-2xl p-6 border border-mist flex flex-col" aria-live="polite">
-            <p class="text-sm font-medium text-[#6B7A74]">Monthly EMI</p>
+            <p class="text-sm font-medium text-[#667189]">Monthly EMI</p>
             <p class="font-display text-4xl font-bold text-neem tabular mt-1" x-text="inr(emi())"></p>
-            <p class="text-sm text-[#6B7A74] mt-1">for <span x-text="years"></span> years at <span x-text="rate"></span>%</p>
+            <p class="text-sm text-[#667189] mt-1">for <span x-text="years"></span> years at <span x-text="rate"></span>%</p>
 
             <div class="mt-5 h-3 rounded-full overflow-hidden flex bg-mist" role="img" :aria-label="'Interest is ' + Math.round(interest() / (total() || 1) * 100) + ' percent of what you repay'">
                 <div class="bg-primary-600" :style="`width: ${loan() / (total() || 1) * 100}%`"></div>
@@ -79,20 +79,20 @@
 
             <dl class="mt-4 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                    <dt class="flex items-center gap-1.5 text-[#6B7A74]"><span class="w-2.5 h-2.5 rounded-sm bg-primary-600"></span>Loan amount</dt>
+                    <dt class="flex items-center gap-1.5 text-[#667189]"><span class="w-2.5 h-2.5 rounded-sm bg-primary-600"></span>Loan amount</dt>
                     <dd class="font-bold text-neem tabular mt-0.5" x-text="inr(loan())"></dd>
                 </div>
                 <div>
-                    <dt class="flex items-center gap-1.5 text-[#6B7A74]"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Total interest</dt>
+                    <dt class="flex items-center gap-1.5 text-[#667189]"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Total interest</dt>
                     <dd class="font-bold text-neem tabular mt-0.5" x-text="inr(interest())"></dd>
                 </div>
             </dl>
 
             <div class="border-t border-mist pt-4 mt-auto flex justify-between items-baseline gap-3">
-                <span class="text-sm font-semibold text-[#3D4A45]">Total you repay</span>
+                <span class="text-sm font-semibold text-[#3A4459]">Total you repay</span>
                 <span class="text-lg font-bold text-neem tabular" x-text="inr(total())"></span>
             </div>
-            <p class="mt-3 text-xs text-[#6B7A74]">Estimate only. Your bank's rate and fees decide the final EMI.</p>
+            <p class="mt-3 text-xs text-[#667189]">Estimate only. Your bank's rate and fees decide the final EMI.</p>
         </div>
     </div>
 </div>

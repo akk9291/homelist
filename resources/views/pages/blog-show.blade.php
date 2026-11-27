@@ -34,12 +34,12 @@
 
 @section('content')
 <article class="max-w-3xl mx-auto px-4 sm:px-6 pt-10">
-    <nav class="text-sm text-[#6B7A74]" aria-label="Breadcrumb">
+    <nav class="text-sm text-[#667189]" aria-label="Breadcrumb">
         <a href="{{ route('pages.blog') }}" class="hover:text-neem">Blog</a>
         @if($post->category)<span aria-hidden="true"> / </span>{{ $post->category->name }}@endif
     </nav>
     <h1 class="mt-4 font-display text-4xl sm:text-5xl font-bold text-neem leading-tight">{{ $post->title }}</h1>
-    <p class="mt-4 text-[#6B7A74]">
+    <p class="mt-4 text-[#667189]">
         @if($post->author)By {{ $post->author->name }}@endif
         @if($post->published_at)<span>{{ $post->author ? ', ' : '' }}{{ $post->published_at->format('j F Y') }}</span>@endif
     </p>
@@ -48,7 +48,7 @@
         <img src="{{ $hero }}" alt="" class="mt-8 w-full rounded-2xl aspect-[16/9] object-cover bg-mist">
     @endif
 
-    <div class="mt-10 text-lg text-[#3D4A45] leading-[1.75] [&_p]:mb-5 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-neem [&_h2]:mt-10 [&_h2]:mb-3 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-neem [&_h3]:mt-8 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-5 [&_a]:text-primary-600 [&_a]:underline [&_img]:rounded-xl [&_img]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-amber-500 [&_blockquote]:pl-5 [&_blockquote]:italic">
+    <div class="mt-10 text-lg text-[#3A4459] leading-[1.75] [&_p]:mb-5 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-neem [&_h2]:mt-10 [&_h2]:mb-3 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-neem [&_h3]:mt-8 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-5 [&_a]:text-primary-600 [&_a]:underline [&_img]:rounded-xl [&_img]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-amber-500 [&_blockquote]:pl-5 [&_blockquote]:italic">
         {!! Str::contains($post->content, '<') ? $post->content : nl2br(e($post->content)) !!}
     </div>
 

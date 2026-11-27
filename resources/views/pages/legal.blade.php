@@ -14,9 +14,9 @@
     : 'The terms that apply when you browse, list or inquire about properties on ' . $siteName . '.')
 
 @section('content')
-<article class="max-w-3xl mx-auto px-4 sm:px-6 pt-12 text-[#3D4A45] leading-[1.75] [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-neem [&_h2]:mt-10 [&_h2]:mb-3 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_li]:mb-1 [&_a]:text-primary-600 [&_a]:underline">
+<article class="max-w-3xl mx-auto px-4 sm:px-6 pt-12 text-[#3A4459] leading-[1.75] [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-neem [&_h2]:mt-10 [&_h2]:mb-3 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_li]:mb-1 [&_a]:text-primary-600 [&_a]:underline">
     <h1 class="font-display text-4xl sm:text-5xl font-bold text-neem">{{ $heading }}</h1>
-    <p class="mt-3 text-sm text-[#6B7A74]">Last updated {{ $updated }}</p>
+    <p class="mt-3 text-sm text-[#667189]">Last updated {{ $updated }}</p>
 
     @if($isPrivacy)
         <p class="mt-8">This policy explains what information {{ $siteName }} collects when you use this website, how we use it, and the choices you have.</p>

@@ -46,7 +46,7 @@
     <meta name="description" content="{{ $metaDescription }}">
     <meta name="robots" content="{{ $metaRobots }}">
     <link rel="canonical" href="{{ $metaCanonical }}">
-    <meta name="theme-color" content="#123C30">
+    <meta name="theme-color" content="#13213C">
 
     <meta property="og:site_name" content="{{ $settings->site_name ?? 'Homelist' }}">
     <meta property="og:locale" content="en_IN">
@@ -81,14 +81,14 @@
                             display: ['"Bricolage Grotesque"', '"Hanken Grotesk"', 'sans-serif'],
                         },
                         colors: {
-                            neem: { DEFAULT: '#123C30', 900: '#0C2A21', 800: '#123C30', 700: '#1A4D3E' },
-                            paper: '#F6F8F7',
-                            mist: '#DDE6E2',
+                            neem: { DEFAULT: '#13213C', 900: '#0C1628', 800: '#13213C', 700: '#1D2F52' },
+                            paper: '#F5F7FA',
+                            mist: '#DCE2EC',
                             // "primary" (leaf green) and "amber" (marigold) are remapped so every
                             // existing page and dashboard picks up the new palette automatically.
                             primary: {
-                                50: '#EEF6F2', 100: '#D6EBE1', 200: '#AED6C4', 300: '#7DBBA1', 400: '#4C9C7E',
-                                500: '#2C8264', 600: '#1F6B52', 700: '#195744', 800: '#154637', 900: '#123C30', 950: '#0A231C',
+                                50: '#EEF2F8', 100: '#D9E1EE', 200: '#B3C2DB', 300: '#8AA0C4', 400: '#5E7BA8',
+                                500: '#3D5A8A', 600: '#2A4470', 700: '#213659', 800: '#1A2B48', 900: '#13213C', 950: '#0A1222',
                             },
                             amber: {
                                 50: '#FFF8E5', 100: '#FEEDBF', 200: '#FDDC85', 300: '#FBC94A', 400: '#F7B81F',
@@ -96,12 +96,12 @@
                             },
                             // Neutral greys tinted toward the brand green, used across dashboards and older pages
                             slate: {
-                                50: '#F6F8F7', 100: '#EEF2F0', 150: '#E6ECE9', 200: '#DDE6E2', 300: '#C3D0CA', 400: '#9AA8A2',
-                                500: '#6B7A74', 600: '#4F5D57', 700: '#3D4A45', 800: '#24312C', 900: '#163229', 950: '#0C2A21',
+                                50: '#F5F7FA', 100: '#EDF0F5', 150: '#E5E9F0', 200: '#DCE2EC', 300: '#C2CBD9', 400: '#98A3B5',
+                                500: '#667189', 600: '#4D586E', 700: '#3A4459', 800: '#232C3F', 900: '#17203A', 950: '#0C1628',
                             // In-between shades used by the dashboards (Tailwind doesn't ship these)
-                            250: '#D0DBD6', 350: '#AEBCB6', 450: '#83918B', 650: '#465450', 750: '#2F3D38', 850: '#1C2B26',
+                            250: '#CFD6E2', 350: '#ADB7C7', 450: '#828CA0', 650: '#444E63', 750: '#2E374B', 850: '#1B2335',
                             },
-                            darkslate: '#123C30',
+                            darkslate: '#13213C',
                         },
                     },
                 },
@@ -118,23 +118,23 @@
         .partner-marquee:hover .partner-track, .partner-marquee:focus-within .partner-track { animation-play-state: paused; }
         @@keyframes partner-scroll { from { transform: translateX(0); } to { transform: translateX(calc(-100% / 6)); } }
         @@media (prefers-reduced-motion: reduce) { .partner-track { animation: none; flex-wrap: wrap; width: auto; } .partner-track > li[aria-hidden] { display: none; } }
-        :focus-visible { outline: 2px solid #1F6B52; outline-offset: 2px; border-radius: 6px; }
-        .field { width: 100%; background: #fff; border: 1px solid #DDE6E2; border-radius: 10px; padding: .7rem .9rem; font-size: .925rem; color: #123C30; transition: border-color .15s, box-shadow .15s; }
-        .field:focus { outline: none; border-color: #1F6B52; box-shadow: 0 0 0 3px rgba(31,107,82,.15); }
-        .field-label { display: block; font-size: .8rem; font-weight: 600; color: #3D4A45; margin-bottom: .35rem; }
-        .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #1F6B52; color: #fff; font-weight: 600; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
-        .btn-primary:hover { background: #195744; }
-        .btn-accent { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #F2A900; color: #123C30; font-weight: 700; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
+        :focus-visible { outline: 2px solid #2A4470; outline-offset: 2px; border-radius: 6px; }
+        .field { width: 100%; background: #fff; border: 1px solid #DCE2EC; border-radius: 10px; padding: .7rem .9rem; font-size: .925rem; color: #13213C; transition: border-color .15s, box-shadow .15s; }
+        .field:focus { outline: none; border-color: #2A4470; box-shadow: 0 0 0 3px rgba(42,68,112,.15); }
+        .field-label { display: block; font-size: .8rem; font-weight: 600; color: #3A4459; margin-bottom: .35rem; }
+        .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #2A4470; color: #fff; font-weight: 600; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
+        .btn-primary:hover { background: #213659; }
+        .btn-accent { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #F2A900; color: #13213C; font-weight: 700; border-radius: 10px; padding: .75rem 1.25rem; transition: background .15s; }
         .btn-accent:hover { background: #F7B81F; }
-        .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 1px solid #DDE6E2; background: #fff; color: #123C30; font-weight: 600; border-radius: 10px; padding: .65rem 1rem; transition: border-color .15s, background .15s; }
-        .btn-ghost:hover { border-color: #1F6B52; }
+        .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 1px solid #DCE2EC; background: #fff; color: #13213C; font-weight: 600; border-radius: 10px; padding: .65rem 1rem; transition: border-color .15s, background .15s; }
+        .btn-ghost:hover { border-color: #2A4470; }
         [x-cloak] { display: none !important; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
     </style>
     @livewireStyles
     @yield('styles')
 </head>
-<body class="bg-paper text-[#3D4A45] antialiased font-sans flex flex-col min-h-screen">
+<body class="bg-paper text-[#3A4459] antialiased font-sans flex flex-col min-h-screen">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] bg-white px-4 py-2 rounded-lg shadow">Skip to content</a>
 
     <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-mist" x-data="{ open: false }" @keydown.escape.window="open = false">
@@ -149,7 +149,7 @@
                 @foreach($navLinks as $link)
                     @continue(!empty($link['mobileOnly']))
                     <a href="{{ route($link['route']) }}"
-                       class="whitespace-nowrap px-2.5 py-2 rounded-lg transition-colors {{ $link['active'] ? 'text-neem bg-primary-50' : 'text-[#3D4A45] hover:text-neem hover:bg-paper' }}"
+                       class="whitespace-nowrap px-2.5 py-2 rounded-lg transition-colors {{ $link['active'] ? 'text-neem bg-primary-50' : 'text-[#3A4459] hover:text-neem hover:bg-paper' }}"
                        @if($link['active']) aria-current="page" @endif>
                         {{ $link['label'] }}
                         @if(!empty($link['badge']))
@@ -161,13 +161,13 @@
 
             <div class="hidden lg:flex items-center gap-2 text-[15px] font-medium">
                 @if($settings->contact_phone)
-                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->contact_phone) }}" class="hidden xl:inline whitespace-nowrap px-3 py-2 text-[#3D4A45] hover:text-neem tabular">{{ $settings->contact_phone }}</a>
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->contact_phone) }}" class="hidden xl:inline whitespace-nowrap px-3 py-2 text-[#3A4459] hover:text-neem tabular">{{ $settings->contact_phone }}</a>
                 @endif
                 @auth
                     <a href="{{ route('dashboard') }}" class="btn-ghost">My account</a>
-                    <a href="{{ route('logout') }}" class="px-3 py-2 text-[#6B7A74] hover:text-red-600">Log out</a>
+                    <a href="{{ route('logout') }}" class="px-3 py-2 text-[#667189] hover:text-red-600">Log out</a>
                 @else
-                    <a href="{{ route('login') }}" class="px-3 py-2 text-[#3D4A45] hover:text-neem">Log in</a>
+                    <a href="{{ route('login') }}" class="px-3 py-2 text-[#3A4459] hover:text-neem">Log in</a>
                     <a href="{{ route('register', ['role' => 'agent']) }}" class="btn-primary !py-2.5">List a property</a>
                 @endauth
             </div>
@@ -183,7 +183,7 @@
                 @foreach($navLinks as $link)
                     <a href="{{ route($link['route']) }}" class="py-3 border-b border-mist/70 flex justify-between {{ $link['active'] ? 'text-primary-600' : 'text-neem' }}">
                         {{ $link['label'] }}
-                        @if(!empty($link['badge']))<span class="text-sm text-[#6B7A74] tabular">{{ $link['badge'] }} selected</span>@endif
+                        @if(!empty($link['badge']))<span class="text-sm text-[#667189] tabular">{{ $link['badge'] }} selected</span>@endif
                     </a>
                 @endforeach
                 <div class="grid grid-cols-2 gap-3 pt-4 pb-2">
@@ -231,7 +231,7 @@
         @endisset
     </main>
 
-    <footer class="bg-neem text-[#B9CCC4] mt-24">
+    <footer class="bg-neem text-[#B8C3D6] mt-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 grid grid-cols-2 md:grid-cols-12 gap-10">
             <div class="col-span-2 md:col-span-5 space-y-5">
                 <a href="{{ route('home') }}" class="inline-block" aria-label="{{ $siteName }} home">
@@ -320,7 +320,7 @@
                             'all_time' => 'All time',
                         ] as $key => $label)
                             <div class="sm:border-l sm:first:border-l-0 border-white/10 sm:pl-8 sm:first:pl-0">
-                                <dt class="text-xs text-[#B9CCC4]">{{ $label }}</dt>
+                                <dt class="text-xs text-[#B8C3D6]">{{ $label }}</dt>
                                 <dd class="font-display text-2xl font-bold tabular {{ $key === 'today' ? 'text-amber-400' : 'text-white' }}">{{ number_format($visitorStats[$key]) }}</dd>
                             </div>
                         @endforeach

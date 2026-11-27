@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkModeBrandLogo(asset('images/logo-light.png'))
             ->brandLogoHeight('2.75rem')
             ->colors([
-                'primary' => Color::hex('#1F6B52'),
+                'primary' => Color::hex('#13213C'),
                 'warning' => Color::Amber,
             ])
             ->navigationItems([

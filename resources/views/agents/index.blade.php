@@ -37,7 +37,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid lg:grid-cols-12 gap-10 items-end">
         <div class="lg:col-span-7">
             <h1 class="font-display text-[40px] leading-[1.05] sm:text-6xl font-bold">Agents and client reviews</h1>
-            <p class="mt-5 text-lg text-[#D6EBE1] max-w-2xl leading-relaxed">Find an agent who knows your area, see who helped the most buyers this month, and read what clients say about working with us.</p>
+            <p class="mt-5 text-lg text-[#D9E1EE] max-w-2xl leading-relaxed">Find an agent who knows your area, see who helped the most buyers this month, and read what clients say about working with us.</p>
             <nav class="mt-7 flex flex-wrap gap-2 text-sm font-semibold" aria-label="On this page">
                 <a href="#best" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20">Best this month</a>
                 <a href="#reviews" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20">Reviews</a>
@@ -47,16 +47,16 @@
         </div>
         <dl class="lg:col-span-5 grid grid-cols-3 gap-6 lg:pl-10 lg:border-l border-white/15">
             <div>
-                <dt class="text-sm text-[#B9CCC4]">Agents</dt>
+                <dt class="text-sm text-[#B8C3D6]">Agents</dt>
                 <dd class="font-display text-3xl sm:text-4xl font-bold tabular">{{ number_format($agents->total()) }}</dd>
             </div>
             <div>
-                <dt class="text-sm text-[#B9CCC4]">Reviews</dt>
+                <dt class="text-sm text-[#B8C3D6]">Reviews</dt>
                 <dd class="font-display text-3xl sm:text-4xl font-bold tabular">{{ number_format($testimonials->count()) }}</dd>
             </div>
             <div>
-                <dt class="text-sm text-[#B9CCC4]">Average rating</dt>
-                <dd class="font-display text-3xl sm:text-4xl font-bold tabular">{{ $ratingAvg ? number_format($ratingAvg, 1) : '–' }}<span class="text-lg text-[#B9CCC4]">/5</span></dd>
+                <dt class="text-sm text-[#B8C3D6]">Average rating</dt>
+                <dd class="font-display text-3xl sm:text-4xl font-bold tabular">{{ $ratingAvg ? number_format($ratingAvg, 1) : '–' }}<span class="text-lg text-[#B8C3D6]">/5</span></dd>
             </div>
         </dl>
     </div>
@@ -67,9 +67,9 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
             <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">Best agents of {{ $month }}</h2>
-            <p class="mt-2 text-[#6B7A74]">Ranked by inquiries, site visits, new listings and client reviews this month. Updates through the month.</p>
+            <p class="mt-2 text-[#667189]">Ranked by inquiries, site visits, new listings and client reviews this month. Updates through the month.</p>
         </div>
-        <details class="text-sm text-[#3D4A45] sm:text-right">
+        <details class="text-sm text-[#3A4459] sm:text-right">
             <summary class="cursor-pointer font-semibold text-primary-600">How the ranking works</summary>
             <ul class="mt-2 space-y-0.5 text-left">
                 <li>Site visit booked: 4 points</li>
@@ -107,7 +107,7 @@
                         @endif
                         <div class="min-w-0">
                             <h3 class="font-display text-xl font-bold leading-tight truncate">{{ $name }}</h3>
-                            <p class="text-sm {{ $i === 0 ? 'text-neem/75' : 'text-[#6B7A74]' }}">{{ $i === 0 ? 'Agent of the month' : number_format($a->properties_count) . ' active listings' }}</p>
+                            <p class="text-sm {{ $i === 0 ? 'text-neem/75' : 'text-[#667189]' }}">{{ $i === 0 ? 'Agent of the month' : number_format($a->properties_count) . ' active listings' }}</p>
                         </div>
                     </div>
                     <ul class="mt-5 flex flex-wrap gap-1.5 text-sm">
@@ -125,7 +125,7 @@
     @else
         <div class="bg-white border border-mist rounded-[14px] p-8 text-center">
             <p class="font-semibold text-neem">The {{ $month }} ranking starts as agents receive inquiries and site visits.</p>
-            <p class="mt-1 text-[#6B7A74]">Check back in a few days.</p>
+            <p class="mt-1 text-[#667189]">Check back in a few days.</p>
         </div>
     @endif
 </section>
@@ -138,7 +138,7 @@
             <p class="flex items-center gap-2 text-neem">
                 <span class="flex text-amber-500" aria-hidden="true">@for($s = 1; $s <= 5; $s++)<svg class="w-5 h-5 {{ $s <= round($ratingAvg) ? '' : 'opacity-25' }}" viewBox="0 0 24 24" fill="currentColor">{!! $star !!}</svg>@endfor</span>
                 <span class="font-semibold tabular">{{ number_format($ratingAvg, 1) }} out of 5</span>
-                <span class="text-[#6B7A74] tabular">({{ $testimonials->count() }})</span>
+                <span class="text-[#667189] tabular">({{ $testimonials->count() }})</span>
             </p>
         @endif
     </div>
@@ -159,9 +159,9 @@
                         @endif
                         <span class="min-w-0 text-sm">
                             <span class="block font-semibold text-neem">{{ $t->name }}</span>
-                            @if($t->context)<span class="block text-[#6B7A74]">{{ $t->context }}</span>@endif
+                            @if($t->context)<span class="block text-[#667189]">{{ $t->context }}</span>@endif
                             @if($t->agent)
-                                <span class="block text-[#6B7A74]">Helped by <a href="{{ route('agents.show', $t->agent_id) }}" class="text-primary-600 hover:underline">{{ Str::ucfirst($t->agent->name) }}</a></span>
+                                <span class="block text-[#667189]">Helped by <a href="{{ route('agents.show', $t->agent_id) }}" class="text-primary-600 hover:underline">{{ Str::ucfirst($t->agent->name) }}</a></span>
                             @endif
                         </span>
                     </figcaption>
@@ -171,7 +171,7 @@
     @else
         <div class="bg-white border border-mist rounded-[14px] p-8 text-center">
             <p class="font-semibold text-neem">No reviews published yet.</p>
-            <p class="mt-1 text-[#6B7A74]">Bought or rented through {{ $siteName }}? Be the first to share your experience.</p>
+            <p class="mt-1 text-[#667189]">Bought or rented through {{ $siteName }}? Be the first to share your experience.</p>
         </div>
     @endif
 </section>
@@ -181,8 +181,8 @@
     <div class="grid lg:grid-cols-12 gap-10">
         <div class="lg:col-span-4">
             <h2 class="font-display text-3xl font-bold text-neem leading-tight">Share your experience</h2>
-            <p class="mt-3 text-[#6B7A74] leading-relaxed">Bought, sold or rented a property with us? Tell other buyers how it went. Reviews appear here after our team checks them.</p>
-            <p class="mt-3 text-sm text-[#6B7A74]">Your email and phone are never shown publicly.</p>
+            <p class="mt-3 text-[#667189] leading-relaxed">Bought, sold or rented a property with us? Tell other buyers how it went. Reviews appear here after our team checks them.</p>
+            <p class="mt-3 text-sm text-[#667189]">Your email and phone are never shown publicly.</p>
         </div>
         <form action="{{ route('testimonials.store') }}" method="POST" class="lg:col-span-8 bg-white border border-mist rounded-[14px] p-6 sm:p-8 space-y-5"
               x-data="{ rating: {{ (int) old('rating', 5) }}, hover: 0 }">
@@ -201,7 +201,7 @@
                             <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $star !!}</svg>
                         </button>
                     @endfor
-                    <span class="ml-2 self-center text-sm text-[#6B7A74] tabular" x-text="rating + ' out of 5'"></span>
+                    <span class="ml-2 self-center text-sm text-[#667189] tabular" x-text="rating + ' out of 5'"></span>
                 </div>
             </fieldset>
 
@@ -212,7 +212,7 @@
                     @error('name')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label for="t-context" class="field-label">What did you do? <span class="font-normal text-[#6B7A74]">(optional)</span></label>
+                    <label for="t-context" class="field-label">What did you do? <span class="font-normal text-[#667189]">(optional)</span></label>
                     <input id="t-context" type="text" name="context" value="{{ old('context') }}" maxlength="150" placeholder="e.g. Bought a 3 BHK in Vijay Nagar, Indore" class="field">
                 </div>
             </div>
@@ -225,7 +225,7 @@
 
             <div class="grid sm:grid-cols-3 gap-5">
                 <div>
-                    <label for="t-agent" class="field-label">Agent who helped <span class="font-normal text-[#6B7A74]">(optional)</span></label>
+                    <label for="t-agent" class="field-label">Agent who helped <span class="font-normal text-[#667189]">(optional)</span></label>
                     <select id="t-agent" name="agent_id" class="field">
                         <option value="">Not sure / none</option>
                         @foreach($agentOptions as $opt)
@@ -234,12 +234,12 @@
                     </select>
                 </div>
                 <div>
-                    <label for="t-email" class="field-label">Email <span class="font-normal text-[#6B7A74]">(optional)</span></label>
+                    <label for="t-email" class="field-label">Email <span class="font-normal text-[#667189]">(optional)</span></label>
                     <input id="t-email" type="email" name="email" value="{{ old('email', auth()->user()?->email) }}" autocomplete="email" class="field @error('email') !border-red-400 @enderror">
                     @error('email')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label for="t-phone" class="field-label">Phone <span class="font-normal text-[#6B7A74]">(optional)</span></label>
+                    <label for="t-phone" class="field-label">Phone <span class="font-normal text-[#667189]">(optional)</span></label>
                     <input id="t-phone" type="tel" name="phone" value="{{ old('phone') }}" autocomplete="tel" placeholder="+91" class="field">
                 </div>
             </div>
@@ -280,8 +280,8 @@
                         @endif
                         <span class="min-w-0">
                             <span class="block font-semibold text-neem truncate">{{ $name }}</span>
-                            <span class="block text-sm text-[#6B7A74] tabular">{{ number_format($a->properties_count) }} active {{ Str::plural('listing', $a->properties_count) }}</span>
-                            @if(!empty($agentCities[$a->user_id]))<span class="block text-sm text-[#6B7A74] truncate">{{ $agentCities[$a->user_id] }}</span>@endif
+                            <span class="block text-sm text-[#667189] tabular">{{ number_format($a->properties_count) }} active {{ Str::plural('listing', $a->properties_count) }}</span>
+                            @if(!empty($agentCities[$a->user_id]))<span class="block text-sm text-[#667189] truncate">{{ $agentCities[$a->user_id] }}</span>@endif
                         </span>
                     </a>
                 </li>

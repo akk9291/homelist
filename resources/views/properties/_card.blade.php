@@ -4,7 +4,7 @@
     $perSqft = ($property->area > 0 && $property->price > 0) ? \App\Models\Property::indianNumber($property->price / $property->area) : null;
     $location = collect([$property->city?->name, $property->state?->name])->filter()->implode(', ');
 @endphp
-<article class="group relative bg-white rounded-[14px] border border-mist overflow-hidden flex flex-col w-full hover:border-primary-300 hover:shadow-[0_8px_24px_-12px_rgba(18,60,48,.25)] transition">
+<article class="group relative bg-white rounded-[14px] border border-mist overflow-hidden flex flex-col w-full hover:border-primary-300 hover:shadow-[0_8px_24px_-12px_rgba(19,33,60,.25)] transition">
     <div class="relative aspect-[4/3] bg-mist overflow-hidden">
         <img src="{{ $property->coverUrl('thumb') }}" alt="{{ $property->title }}" loading="lazy"
              class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500">
@@ -41,7 +41,7 @@
         <div class="flex items-baseline justify-between gap-3">
             <p class="font-display text-[22px] font-bold text-neem tabular leading-none">{{ $property->price_label }}</p>
             @if($perSqft)
-                <p class="text-xs text-[#6B7A74] tabular whitespace-nowrap">₹{{ $perSqft }}/sq ft</p>
+                <p class="text-xs text-[#667189] tabular whitespace-nowrap">₹{{ $perSqft }}/sq ft</p>
             @endif
         </div>
 
@@ -50,13 +50,13 @@
         </h3>
 
         @if($location)
-            <p class="text-sm text-[#6B7A74] flex items-center gap-1.5">
+            <p class="text-sm text-[#667189] flex items-center gap-1.5">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
                 <span class="truncate">{{ $location }}</span>
             </p>
         @endif
 
-        <dl class="mt-auto pt-3 border-t border-mist flex gap-x-4 text-sm text-[#3D4A45] whitespace-nowrap overflow-hidden">
+        <dl class="mt-auto pt-3 border-t border-mist flex gap-x-4 text-sm text-[#3A4459] whitespace-nowrap overflow-hidden">
             @if($property->bedrooms)
                 <div><dt class="sr-only">Bedrooms</dt><dd><span class="font-semibold text-neem tabular">{{ $property->bedrooms }}</span> bed</dd></div>
             @endif

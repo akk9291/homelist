@@ -15,7 +15,7 @@
                     <label class="text-sm font-semibold text-slate-700">Property Price (₹)</label>
                     <span class="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">₹{{ \App\Models\Property::indianNumber($propertyPrice) }}</span>
                 </div>
-                <input type="range" wire:model.live="propertyPrice" min="100000" max="{{ max(50000000, (int) ceil($propertyPrice * 2 / 50000) * 50000) }}" step="50000" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#1F6B52]">
+                <input type="range" wire:model.live="propertyPrice" min="100000" max="{{ max(50000000, (int) ceil($propertyPrice * 2 / 50000) * 50000) }}" step="50000" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#2A4470]">
             </div>
 
             <!-- Down Payment -->
@@ -24,7 +24,7 @@
                     <label class="text-sm font-semibold text-slate-700">Down Payment (₹)</label>
                     <span class="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">₹{{ \App\Models\Property::indianNumber($downPayment) }}</span>
                 </div>
-                <input type="range" wire:model.live="downPayment" min="0" max="{{ $propertyPrice }}" step="10000" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#1F6B52]">
+                <input type="range" wire:model.live="downPayment" min="0" max="{{ $propertyPrice }}" step="10000" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#2A4470]">
             </div>
 
             <!-- Interest Rate -->
@@ -33,7 +33,7 @@
                     <label class="text-sm font-semibold text-slate-700">Interest Rate (%)</label>
                     <span class="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">{{ $interestRate }}%</span>
                 </div>
-                <input type="range" wire:model.live="interestRate" min="1" max="20" step="0.1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#1F6B52]">
+                <input type="range" wire:model.live="interestRate" min="1" max="20" step="0.1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#2A4470]">
             </div>
 
             <!-- Loan Term -->
@@ -42,7 +42,7 @@
                     <label class="text-sm font-semibold text-slate-700">Loan Duration (Years)</label>
                     <span class="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">{{ $loanTerm }} Years</span>
                 </div>
-                <input type="range" wire:model.live="loanTerm" min="1" max="30" step="1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#1F6B52]">
+                <input type="range" wire:model.live="loanTerm" min="1" max="30" step="1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#2A4470]">
             </div>
         </div>
 

@@ -48,18 +48,18 @@
         @endif
         <div class="flex-grow">
             <h1 class="font-display text-4xl sm:text-5xl font-bold">{{ $name }}</h1>
-            <p class="mt-2 text-[#D6EBE1] text-lg">
+            <p class="mt-2 text-[#D9E1EE] text-lg">
                 {{ $verified ? 'Verified property agent' : 'Property agent' }}@if($cityLine) in {{ $cityLine }}@endif
             </p>
             <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-3">
                 <div>
-                    <dt class="text-sm text-[#B9CCC4]">Active listings</dt>
+                    <dt class="text-sm text-[#B8C3D6]">Active listings</dt>
                     <dd class="font-display text-3xl font-bold tabular">{{ number_format($properties->total()) }}</dd>
                 </div>
                 @if($profile?->rating_count)
                     <div>
-                        <dt class="text-sm text-[#B9CCC4]">Rating</dt>
-                        <dd class="font-display text-3xl font-bold tabular">{{ number_format($profile->rating, 1) }} <span class="text-base font-sans font-normal text-[#B9CCC4]">({{ $profile->rating_count }})</span></dd>
+                        <dt class="text-sm text-[#B8C3D6]">Rating</dt>
+                        <dd class="font-display text-3xl font-bold tabular">{{ number_format($profile->rating, 1) }} <span class="text-base font-sans font-normal text-[#B8C3D6]">({{ $profile->rating_count }})</span></dd>
                     </div>
                 @endif
             </dl>
@@ -78,7 +78,7 @@
         @if($about)
             <section class="pb-10 mb-10 border-b border-mist">
                 <h2 class="font-display text-2xl font-bold text-neem mb-3">About {{ $name }}</h2>
-                <p class="text-[#3D4A45] leading-relaxed max-w-[70ch]">{!! nl2br(e($about)) !!}</p>
+                <p class="text-[#3A4459] leading-relaxed max-w-[70ch]">{!! nl2br(e($about)) !!}</p>
             </section>
         @endif
 
@@ -87,7 +87,7 @@
             @if($agentCities->count() > 1)
                 <ul class="flex flex-wrap gap-2 mb-6">
                     @foreach($agentCities as $city)
-                        <li><a href="{{ \App\Support\SeoUrl::listing($city->id) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">{{ $city->name }} <span class="text-[#6B7A74] tabular">{{ $city->properties_count }}</span></a></li>
+                        <li><a href="{{ \App\Support\SeoUrl::listing($city->id) }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">{{ $city->name }} <span class="text-[#667189] tabular">{{ $city->properties_count }}</span></a></li>
                     @endforeach
                 </ul>
             @endif
@@ -102,7 +102,7 @@
             @else
                 <div class="bg-white border border-mist rounded-[14px] p-8 text-center">
                     <p class="font-semibold text-neem">No active listings right now.</p>
-                    <p class="text-[#6B7A74] mt-1">Send {{ $name }} a message to ask about upcoming properties.</p>
+                    <p class="text-[#667189] mt-1">Send {{ $name }} a message to ask about upcoming properties.</p>
                 </div>
             @endif
         </section>
@@ -125,7 +125,7 @@
                 @error('email')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
             </div>
             <div>
-                <label for="a-phone" class="field-label">Phone <span class="font-normal text-[#6B7A74]">(optional)</span></label>
+                <label for="a-phone" class="field-label">Phone <span class="font-normal text-[#667189]">(optional)</span></label>
                 <input id="a-phone" type="tel" name="phone" value="{{ old('phone') }}" autocomplete="tel" placeholder="+91" class="field">
             </div>
             <div>
@@ -134,7 +134,7 @@
                 @error('message')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
             </div>
             <button type="submit" class="btn-primary w-full">Send message</button>
-            <p class="text-xs text-[#6B7A74]">Your message goes straight to {{ $name }}.</p>
+            <p class="text-xs text-[#667189]">Your message goes straight to {{ $name }}.</p>
         </form>
     </aside>
 </div>

@@ -73,7 +73,7 @@
         <h1 class="font-display text-[42px] leading-[1.02] sm:text-6xl lg:text-[76px] font-bold text-white max-w-4xl">
             Find your next home in {{ $cityLine }}.
         </h1>
-        <p class="mt-5 text-lg sm:text-xl text-[#D6EBE1] max-w-2xl leading-relaxed">
+        <p class="mt-5 text-lg sm:text-xl text-[#D9E1EE] max-w-2xl leading-relaxed">
             Flats, villas, plots, shops and offices from local agents. Search by city, budget and property type.
         </p>
 
@@ -93,11 +93,11 @@
 
             <div class="bg-white text-neem rounded-2xl shadow-2xl shadow-black/20 p-2 grid grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1fr_auto] lg:divide-x divide-mist">
                 <label class="col-span-2 lg:col-span-1 px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper">
-                    <span class="block text-xs font-semibold text-[#6B7A74]">Location or keyword</span>
-                    <input type="search" name="keyword" placeholder="Vijay Nagar, 3 BHK, villa…" class="w-full bg-transparent text-base font-medium text-neem placeholder:text-[#9AA8A2] focus:outline-none pt-0.5">
+                    <span class="block text-xs font-semibold text-[#667189]">Location or keyword</span>
+                    <input type="search" name="keyword" placeholder="Vijay Nagar, 3 BHK, villa…" class="w-full bg-transparent text-base font-medium text-neem placeholder:text-[#98A3B5] focus:outline-none pt-0.5">
                 </label>
                 <label class="px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper border-t border-mist lg:border-t-0">
-                    <span class="block text-xs font-semibold text-[#6B7A74]">City</span>
+                    <span class="block text-xs font-semibold text-[#667189]">City</span>
                     <select name="city_id" class="w-full bg-transparent text-base font-medium text-neem focus:outline-none pt-0.5 -ml-1">
                         <option value="">Any city</option>
                         @foreach($cities as $city)
@@ -106,7 +106,7 @@
                     </select>
                 </label>
                 <label class="px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper border-t border-mist lg:border-t-0">
-                    <span class="block text-xs font-semibold text-[#6B7A74]">Property type</span>
+                    <span class="block text-xs font-semibold text-[#667189]">Property type</span>
                     <select name="type_id" class="w-full bg-transparent text-base font-medium text-neem focus:outline-none pt-0.5 -ml-1">
                         <option value="">Any type</option>
                         @foreach($types as $type)
@@ -115,7 +115,7 @@
                     </select>
                 </label>
                 <label class="col-span-2 lg:col-span-1 px-4 py-2.5 rounded-xl hover:bg-paper focus-within:bg-paper border-t border-mist lg:border-t-0">
-                    <span class="block text-xs font-semibold text-[#6B7A74]">Budget</span>
+                    <span class="block text-xs font-semibold text-[#667189]">Budget</span>
                     <select name="price_max" class="w-full bg-transparent text-base font-medium text-neem focus:outline-none pt-0.5 -ml-1">
                         <option value="">Any budget</option>
                         @foreach($budgets as $value => $label)
@@ -135,15 +135,15 @@
         <div class="mt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <dl class="flex flex-wrap gap-x-10 gap-y-4">
                 <div>
-                    <dt class="text-sm text-[#B9CCC4]">Listings</dt>
+                    <dt class="text-sm text-[#B8C3D6]">Listings</dt>
                     <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['properties']) }}</dd>
                 </div>
                 <div>
-                    <dt class="text-sm text-[#B9CCC4]">Local agents</dt>
+                    <dt class="text-sm text-[#B8C3D6]">Local agents</dt>
                     <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['agents']) }}</dd>
                 </div>
                 <div>
-                    <dt class="text-sm text-[#B9CCC4]">Cities</dt>
+                    <dt class="text-sm text-[#B8C3D6]">Cities</dt>
                     <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['cities']) }}</dd>
                 </div>
             </dl>
@@ -152,7 +152,7 @@
                 <a href="{{ route('properties.show', $heroListing->slug) }}" class="group flex items-center gap-4 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-xl p-3 pr-5 max-w-md">
                     <img src="{{ $heroListing->coverUrl('thumb') }}" alt="" class="w-16 h-16 rounded-lg object-cover shrink-0">
                     <span class="min-w-0">
-                        <span class="block text-xs text-[#B9CCC4]">Pictured: featured listing</span>
+                        <span class="block text-xs text-[#B8C3D6]">Pictured: featured listing</span>
                         <span class="block font-semibold text-white truncate group-hover:underline">{{ $heroListing->title }}</span>
                         <span class="block font-display font-bold text-amber-400 tabular">{{ $heroListing->price_label }}</span>
                     </span>
@@ -166,14 +166,14 @@
 @if($partners->count())
 <section class="border-b border-mist bg-white" aria-labelledby="partners-heading">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
-        <h2 id="partners-heading" class="shrink-0 text-sm font-semibold text-[#6B7A74] md:w-40 leading-snug">Trusted by builders and partners</h2>
+        <h2 id="partners-heading" class="shrink-0 text-sm font-semibold text-[#667189] md:w-40 leading-snug">Trusted by builders and partners</h2>
         <div class="partner-marquee relative flex-1 overflow-hidden">
             <ul class="partner-track flex items-center w-max" style="--partner-speed: {{ max(20, $partners->count() * 6) }}s">
                 @foreach(range(0, 5) as $copy)
                     @foreach($partners as $partner)
                         <li class="shrink-0 px-8 sm:px-10" @if($copy) aria-hidden="true" @endif>
                             @php $tag = $partner->website ? 'a' : 'span'; @endphp
-                            <{{ $tag }} @if($partner->website) href="{{ $partner->website }}" target="_blank" rel="noopener nofollow" @if($copy) tabindex="-1" @endif @endif class="flex items-center h-12 text-[#6B7A74] hover:text-neem transition-colors" title="{{ $partner->name }}">
+                            <{{ $tag }} @if($partner->website) href="{{ $partner->website }}" target="_blank" rel="noopener nofollow" @if($copy) tabindex="-1" @endif @endif class="flex items-center h-12 text-[#667189] hover:text-neem transition-colors" title="{{ $partner->name }}">
                                 @if($partner->logoUrl())
                                     <img src="{{ $partner->logoUrl() }}" alt="{{ $copy ? '' : $partner->name }}" class="h-10 sm:h-12 w-auto max-w-[160px] object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition" loading="lazy">
                                 @else
@@ -203,7 +203,7 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-neem-900 via-neem-900/50 to-neem-900/5"></div>
                 <div class="absolute inset-x-0 bottom-0 p-4">
                     <p class="font-display text-lg font-bold text-white leading-tight">{{ Str::ucfirst($type->name) }}</p>
-                    <p class="text-sm text-[#D6EBE1] tabular">{{ number_format($type->properties_count) }} {{ Str::plural('listing', $type->properties_count) }}</p>
+                    <p class="text-sm text-[#D9E1EE] tabular">{{ number_format($type->properties_count) }} {{ Str::plural('listing', $type->properties_count) }}</p>
                 </div>
             </a>
         @endforeach
@@ -216,13 +216,13 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
         <div>
             <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">New and featured</h2>
-            <p class="mt-2 text-[#6B7A74]">Fresh listings, with featured properties first.</p>
+            <p class="mt-2 text-[#667189]">Fresh listings, with featured properties first.</p>
         </div>
         @if($tabStatuses->count() > 1)
             <div class="flex gap-1 bg-white border border-mist rounded-xl p-1 self-start sm:self-auto" role="tablist">
-                <button type="button" role="tab" @click="tab = 'all'" :aria-selected="(tab === 'all').toString()" :class="tab === 'all' ? 'bg-neem text-white' : 'text-[#3D4A45] hover:bg-paper'" class="px-4 py-2 rounded-lg text-sm font-semibold">All</button>
+                <button type="button" role="tab" @click="tab = 'all'" :aria-selected="(tab === 'all').toString()" :class="tab === 'all' ? 'bg-neem text-white' : 'text-[#3A4459] hover:bg-paper'" class="px-4 py-2 rounded-lg text-sm font-semibold">All</button>
                 @foreach($tabStatuses as $status)
-                    <button type="button" role="tab" @click="tab = '{{ $status->id }}'" :aria-selected="(tab === '{{ $status->id }}').toString()" :class="tab === '{{ $status->id }}' ? 'bg-neem text-white' : 'text-[#3D4A45] hover:bg-paper'" class="px-4 py-2 rounded-lg text-sm font-semibold">{{ $status->name }}</button>
+                    <button type="button" role="tab" @click="tab = '{{ $status->id }}'" :aria-selected="(tab === '{{ $status->id }}').toString()" :class="tab === '{{ $status->id }}' ? 'bg-neem text-white' : 'text-[#3A4459] hover:bg-paper'" class="px-4 py-2 rounded-lg text-sm font-semibold">{{ $status->name }}</button>
                 @endforeach
             </div>
         @endif
@@ -236,7 +236,7 @@
         @empty
             <div class="col-span-full bg-white border border-mist rounded-[14px] p-10 text-center">
                 <p class="font-semibold text-neem">No listings published yet.</p>
-                <p class="text-[#6B7A74] mt-1">Add a property in the admin panel and it will appear here.</p>
+                <p class="text-[#667189] mt-1">Add a property in the admin panel and it will appear here.</p>
             </div>
         @endforelse
     </div>
@@ -260,7 +260,7 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-neem-900 via-neem-900/50 to-neem-900/5"></div>
                 <div class="absolute bottom-0 inset-x-0 p-5 text-white">
                     <h3 class="font-display text-3xl font-bold">{{ $city->name }}</h3>
-                    <p class="text-[#D6EBE1] tabular">{{ number_format($city->properties_count) }} {{ Str::plural('property', $city->properties_count) }}</p>
+                    <p class="text-[#D9E1EE] tabular">{{ number_format($city->properties_count) }} {{ Str::plural('property', $city->properties_count) }}</p>
                 </div>
             </a>
         @endforeach
@@ -274,7 +274,7 @@
     <div class="grid lg:grid-cols-12 gap-10">
         <div class="lg:col-span-4">
             <h2 class="font-display text-3xl sm:text-4xl font-bold text-neem">Agents who know the area</h2>
-            <p class="mt-3 text-[#6B7A74] leading-relaxed max-w-sm">Message an agent directly from their profile, or ask about any listing on its page.</p>
+            <p class="mt-3 text-[#667189] leading-relaxed max-w-sm">Message an agent directly from their profile, or ask about any listing on its page.</p>
         </div>
         <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             @foreach($agents as $agent)
@@ -290,7 +290,7 @@
                                 <span class="ml-1 text-xs font-semibold text-primary-600">Verified</span>
                             @endif
                         </p>
-                        <p class="text-sm text-[#6B7A74] tabular">{{ $agent->properties_count }} active {{ Str::plural('listing', $agent->properties_count) }}</p>
+                        <p class="text-sm text-[#667189] tabular">{{ $agent->properties_count }} active {{ Str::plural('listing', $agent->properties_count) }}</p>
                     </div>
                 </a>
             @endforeach
@@ -316,7 +316,7 @@
                         <img src="{{ $t->photoUrl() }}" alt="" class="w-9 h-9 rounded-full object-cover">
                     @endif
                     <span>
-                        <span class="font-semibold text-neem">{{ $t->name }}</span>@if($t->context)<span class="text-[#6B7A74]">, {{ $t->context }}</span>@endif
+                        <span class="font-semibold text-neem">{{ $t->name }}</span>@if($t->context)<span class="text-[#667189]">, {{ $t->context }}</span>@endif
                     </span>
                 </figcaption>
             </figure>

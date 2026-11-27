@@ -44,7 +44,7 @@
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-4" x-data="{ filters: false }">
     @if(!empty($seo['breadcrumbs']))
-        <nav class="text-sm text-[#6B7A74] mb-3" aria-label="Breadcrumb">
+        <nav class="text-sm text-[#667189] mb-3" aria-label="Breadcrumb">
             <ol class="flex flex-wrap gap-x-1.5">
                 @foreach($seo['breadcrumbs'] as $crumb)
                     <li>
@@ -62,9 +62,9 @@
         <div>
             <h1 class="font-display text-3xl sm:text-4xl font-bold text-neem">{{ $heading }}</h1>
             @if(!empty($seo['intro']))
-                <p class="mt-2 text-[#3D4A45] max-w-3xl leading-relaxed">{{ $seo['intro'] }}</p>
+                <p class="mt-2 text-[#3A4459] max-w-3xl leading-relaxed">{{ $seo['intro'] }}</p>
             @endif
-            <p class="mt-1 text-[#6B7A74] tabular {{ !empty($seo['intro']) ? 'sr-only' : '' }}">
+            <p class="mt-1 text-[#667189] tabular {{ !empty($seo['intro']) ? 'sr-only' : '' }}">
                 {{ number_format($properties->total()) }} {{ Str::plural('property', $properties->total()) }} found
                 @if($activeFilters)
                     · <a href="{{ route('properties.index') }}" class="text-primary-600 font-semibold hover:underline">Clear filters</a>
@@ -84,7 +84,7 @@
                         <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                     @endif
                 @endforeach
-                <label for="sort" class="text-sm text-[#6B7A74] hidden sm:block">Sort</label>
+                <label for="sort" class="text-sm text-[#667189] hidden sm:block">Sort</label>
                 <select id="sort" name="sort" class="field !w-auto !py-2.5" onchange="this.form.submit()">
                     @foreach($sorts as $key => $label)
                         <option value="{{ $key }}" @selected($sort === $key)>{{ $label }}</option>
@@ -224,7 +224,7 @@
             @else
                 <div class="bg-white border border-mist rounded-[14px] p-10 text-center">
                     <h2 class="font-display text-2xl font-bold text-neem">No properties match these filters</h2>
-                    <p class="mt-2 text-[#6B7A74]">Try a wider budget, another city, or fewer amenities.</p>
+                    <p class="mt-2 text-[#667189]">Try a wider budget, another city, or fewer amenities.</p>
                     <a href="{{ route('properties.index') }}" class="btn-primary mt-6">See all properties</a>
                 </div>
             @endif
@@ -242,7 +242,7 @@
                                 <h3 class="font-semibold text-neem mb-2 font-sans tracking-normal text-base">{{ $group }}</h3>
                                 <ul class="flex flex-wrap gap-2">
                                     @foreach(array_slice($links, 0, 12) as $link)
-                                        <li><a href="{{ $link['url'] }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">{{ $link['name'] }} <span class="text-[#6B7A74] tabular">({{ number_format($link['count']) }})</span></a></li>
+                                        <li><a href="{{ $link['url'] }}" class="inline-block px-3 py-1.5 rounded-lg bg-white border border-mist text-sm text-neem hover:border-primary-300">{{ $link['name'] }} <span class="text-[#667189] tabular">({{ number_format($link['count']) }})</span></a></li>
                                     @endforeach
                                 </ul>
                             </div>
@@ -258,9 +258,9 @@
                             <details class="group px-5 py-4" @if($loop->first) open @endif>
                                 <summary class="font-semibold text-neem cursor-pointer list-none flex justify-between gap-4">
                                     {{ $faq['q'] }}
-                                    <svg class="w-5 h-5 shrink-0 text-[#6B7A74] group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m6 9 6 6 6-6"/></svg>
+                                    <svg class="w-5 h-5 shrink-0 text-[#667189] group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m6 9 6 6 6-6"/></svg>
                                 </summary>
-                                <p class="mt-2 text-[#3D4A45] leading-relaxed">{{ $faq['a'] }}</p>
+                                <p class="mt-2 text-[#3A4459] leading-relaxed">{{ $faq['a'] }}</p>
                             </details>
                         @endforeach
                     </div>

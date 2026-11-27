@@ -131,7 +131,7 @@
                prev() { this.idx = (this.idx - 1 + this.photos.length) % this.photos.length; } }"
      @keydown.escape.window="close()" @keydown.arrow-right.window="viewer && next()" @keydown.arrow-left.window="viewer && prev()">
 
-    <nav class="text-sm text-[#6B7A74] mb-5" aria-label="Breadcrumb">
+    <nav class="text-sm text-[#667189] mb-5" aria-label="Breadcrumb">
         <ol class="flex flex-wrap gap-x-1.5">
             @foreach($crumbs as $crumb)
                 @continue($loop->last)
@@ -204,7 +204,7 @@
                 </div>
                 <h1 class="font-display text-3xl sm:text-[42px] leading-tight font-bold text-neem">{{ $property->title }}</h1>
                 @if($location)
-                    <p class="mt-2 text-[#6B7A74] flex items-start gap-1.5">
+                    <p class="mt-2 text-[#667189] flex items-start gap-1.5">
                         <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
                         {{ $location }}
                     </p>
@@ -213,7 +213,7 @@
                 <div class="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
                     <div>
                         <p class="font-display text-4xl font-bold text-neem tabular leading-none">{{ $property->price_label }}</p>
-                        @if($property->price > 0)<p class="mt-1.5 text-sm text-[#6B7A74] tabular">{{ $property->price_full }}@if($perSqft) · ₹{{ $perSqft }} per sq ft @endif</p>@endif
+                        @if($property->price > 0)<p class="mt-1.5 text-sm text-[#667189] tabular">{{ $property->price_full }}@if($perSqft) · ₹{{ $perSqft }} per sq ft @endif</p>@endif
                         @php
                             $emiEstimate = null;
                             if (!$isRent && $property->price >= 500000) {
@@ -262,7 +262,7 @@
             {{-- Description --}}
             <section class="py-8 border-b border-mist">
                 <h2 class="font-display text-2xl font-bold text-neem mb-4">About this property</h2>
-                <div class="prose max-w-[70ch] text-[#3D4A45] leading-relaxed [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5">
+                <div class="prose max-w-[70ch] text-[#3A4459] leading-relaxed [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5">
                     {!! $property->description ?: '<p>The agent hasn\'t added a description yet. Send an inquiry to ask for details.</p>' !!}
                 </div>
             </section>
@@ -273,7 +273,7 @@
                 <dl class="grid sm:grid-cols-2 gap-x-10">
                     @foreach($specs as $label => $value)
                         <div class="flex justify-between gap-4 py-3 border-b border-mist/70">
-                            <dt class="text-[#6B7A74]">{{ $label }}</dt>
+                            <dt class="text-[#667189]">{{ $label }}</dt>
                             <dd class="font-semibold text-neem text-right tabular">{{ $value }}</dd>
                         </div>
                     @endforeach
@@ -305,16 +305,16 @@
                                 <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-left">
                                     <span>
                                         <span class="block font-semibold text-neem">{{ $plan->name }}</span>
-                                        <span class="text-sm text-[#6B7A74] tabular">
+                                        <span class="text-sm text-[#667189] tabular">
                                             {{ collect([$plan->size ? number_format($plan->size) . ' sq ft' : null, $plan->bedrooms ? $plan->bedrooms . ' bed' : null, $plan->bathrooms ? $plan->bathrooms . ' bath' : null])->filter()->implode(' / ') }}
                                         </span>
                                     </span>
                                     <span class="flex items-center gap-4">
                                         @if($plan->price)<span class="font-display font-bold text-neem tabular">{{ \App\Models\Property::shortInr((float) $plan->price) }}</span>@endif
-                                        <svg class="w-5 h-5 text-[#6B7A74] transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m6 9 6 6 6-6"/></svg>
+                                        <svg class="w-5 h-5 text-[#667189] transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="m6 9 6 6 6-6"/></svg>
                                     </span>
                                 </button>
-                                <div x-show="open" x-cloak class="px-5 pb-5 text-[#3D4A45]">
+                                <div x-show="open" x-cloak class="px-5 pb-5 text-[#3A4459]">
                                     @if($plan->description)<p class="mb-4">{{ $plan->description }}</p>@endif
                                     @if($plan->image)
                                         <img src="{{ asset('storage/' . $plan->image) }}" alt="{{ $plan->name }} floor plan" loading="lazy" class="max-w-xl w-full rounded-lg border border-mist">
@@ -358,7 +358,7 @@
                             <span class="w-14 h-14 rounded-full bg-primary-100 text-primary-700 font-display font-bold text-xl flex items-center justify-center" aria-hidden="true">{{ Str::upper(Str::substr($agentUser->name, 0, 1)) }}</span>
                         @endif
                         <div class="min-w-0">
-                            <p class="text-sm text-[#6B7A74]">Listed by</p>
+                            <p class="text-sm text-[#667189]">Listed by</p>
                             <a href="{{ route('agents.show', $agentUser->id) }}" class="font-semibold text-neem hover:text-primary-600 truncate block">{{ $agentUser->name }}</a>
                             @if($agentProfile?->is_verified || $agentProfile?->kyc_status === 'verified')
                                 <p class="text-xs font-semibold text-primary-600">Verified agent</p>
@@ -401,7 +401,7 @@
                         @error('message')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
                     <button type="submit" class="btn-primary w-full">Send inquiry</button>
-                    <p class="text-xs text-[#6B7A74]">The agent gets your details and replies by phone or email.</p>
+                    <p class="text-xs text-[#667189]">The agent gets your details and replies by phone or email.</p>
                 </form>
             </div>
         </aside>
@@ -439,7 +439,7 @@
 <div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist px-4 py-3 flex items-center gap-3 pr-24">
     <div class="min-w-0">
         <p class="font-display text-xl font-bold text-neem tabular leading-none">{{ $property->price_label }}</p>
-        <p class="text-xs text-[#6B7A74] truncate">{{ $property->title }}</p>
+        <p class="text-xs text-[#667189] truncate">{{ $property->title }}</p>
     </div>
     <a href="#inquiry" class="btn-primary ml-auto !py-2.5 shrink-0">Contact</a>
 </div>
