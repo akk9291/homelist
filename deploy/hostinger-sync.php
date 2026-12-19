@@ -112,6 +112,8 @@ foreach (glob("$app/bootstrap/cache/*.php") ?: [] as $c) {
     if (basename($c) !== '.gitignore') @unlink($c);
 }
 foreach (glob("$app/storage/framework/views/*.php") ?: [] as $v) @unlink($v);
+// Filament keeps its own list of admin pages; a stale copy hides newly added sections
+foreach (glob("$app/bootstrap/cache/filament/panels/*.php") ?: [] as $f) @unlink($f);
 
 $root = $app;
 require $root . '/vendor/autoload.php';
@@ -119,7 +121,7 @@ $laravel = (static fn (string $r) => require $r . '/bootstrap/app.php')($root);
 $app = $root;
 $kernel = $laravel->make(Illuminate\Contracts\Console\Kernel::class);
 
-foreach ([['migrate', ['--force' => true]], ['optimize:clear', []]] as [$cmd, $args]) {
+foreach ([['migrate', ['--force' => true]], ['optimize:clear', []], ['filament:clear-cached-components', []]] as [$cmd, $args]) {
     try {
         $code = $kernel->call($cmd, $args);
         $log("artisan $cmd (exit $code)");
