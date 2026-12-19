@@ -122,9 +122,19 @@
         ]) : null,
         'about' => $place,
     ]);
+    $youtubeId = $property->youtubeId();
+    $videoLd = $youtubeId ? [
+        '@type' => 'VideoObject',
+        'name' => 'Video tour: ' . $property->title,
+        'description' => $seoDescription,
+        'thumbnailUrl' => [$property->youtubeThumbnail()],
+        'uploadDate' => optional($property->updated_at ?? $property->created_at)->toAtomString(),
+        'embedUrl' => 'https://www.youtube-nocookie.com/embed/' . $youtubeId,
+        'contentUrl' => 'https://www.youtube.com/watch?v=' . $youtubeId,
+    ] : null;
     $breadcrumbLd = ['@type' => 'BreadcrumbList', 'itemListElement' => collect($crumbs)->values()->map(fn ($c, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $c['name'], 'item' => $c['url']])->all()];
 @endphp
-<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@@graph' => [$listingLd, $breadcrumbLd]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@@graph' => array_values(array_filter([$listingLd, $breadcrumbLd, $videoLd]))], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 lg:pb-0"
      x-data="{ viewer: false, idx: 0, photos: @js($gallery),
@@ -174,8 +184,18 @@
             <img src="{{ $gallery[0] }}" alt="{{ $property->title }}" fetchpriority="high" class="relative mx-auto h-full w-auto max-w-full object-contain">
         </button>
     @endif
-    @if(count($gallery) > 1)
-        <button type="button" @click="open(0)" class="mt-3 text-sm font-semibold text-primary-600 hover:underline">View all {{ count($gallery) }} photos</button>
+    @if(count($gallery) > 1 || $youtubeId)
+        <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            @if(count($gallery) > 1)
+                <button type="button" @click="open(0)" class="text-sm font-semibold text-primary-600 hover:underline">View all {{ count($gallery) }} photos</button>
+            @endif
+            @if($youtubeId)
+                <a href="#video" class="inline-flex items-center gap-1.5 rounded-full bg-[#FF0000] hover:bg-[#d90000] text-white text-sm font-semibold pl-2.5 pr-3.5 py-1.5">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
+                    Watch video tour
+                </a>
+            @endif
+        </div>
     @endif
 
     {{-- Photo viewer --}}
@@ -269,6 +289,30 @@
                     {!! $property->description ?: '<p>The agent hasn\'t added a description yet. Send an inquiry to ask for details.</p>' !!}
                 </div>
             </section>
+
+            {{-- Video tour (YouTube). Loads the player only when the visitor presses play. --}}
+            @if($youtubeId)
+                <section class="py-8 border-b border-mist scroll-mt-24" id="video">
+                    <h2 class="font-display text-2xl font-bold text-neem mb-4">Video tour</h2>
+                    <div class="relative aspect-video rounded-2xl overflow-hidden bg-neem" x-data="{ play: false }">
+                        <template x-if="play">
+                            <iframe src="{{ $property->youtubeEmbedUrl(true) }}" title="Video tour: {{ $property->title }}" class="absolute inset-0 w-full h-full" frameborder="0"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                        </template>
+                        <button type="button" x-show="!play" @click="play = true" class="group absolute inset-0 w-full h-full" aria-label="Play video tour of {{ $property->title }}">
+                            <img src="{{ $property->youtubeThumbnail() }}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300">
+                            <span class="absolute inset-0 bg-gradient-to-t from-neem/70 via-neem/10 to-transparent"></span>
+                            <span class="absolute inset-0 flex items-center justify-center">
+                                <span class="w-[72px] h-[50px] rounded-2xl bg-[#FF0000] group-hover:bg-[#d90000] flex items-center justify-center shadow-xl transition-colors">
+                                    <svg class="w-7 h-7 text-white translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
+                                </span>
+                            </span>
+                            <span class="absolute left-4 bottom-4 text-left text-white font-semibold text-sm sm:text-base drop-shadow">Watch the walkthrough</span>
+                        </button>
+                    </div>
+                    <a href="https://www.youtube.com/watch?v={{ $youtubeId }}" target="_blank" rel="noopener" class="mt-3 inline-block text-sm font-semibold text-primary-600 hover:underline">Open on YouTube</a>
+                </section>
+            @endif
 
             {{-- Specs --}}
             <section class="py-8 border-b border-mist">

@@ -195,6 +195,23 @@ class PropertyResource extends Resource
                                             ->responsiveImages(),
                                     ]),
 
+                                Forms\Components\Section::make('Video tour')
+                                    ->schema([
+                                        Forms\Components\TextInput::make('video_url')
+                                            ->label('YouTube video link')
+                                            ->placeholder('https://www.youtube.com/watch?v=… or https://youtu.be/…')
+                                            ->url()
+                                            ->maxLength(255)
+                                            ->regex(\App\Models\Property::YOUTUBE_PATTERN)
+                                            ->validationMessages(['regex' => 'Paste a YouTube link (watch, youtu.be or Shorts).'])
+                                            ->helperText('Shown as a video on the property page. Leave empty if there is no video.')
+                                            ->suffixAction(
+                                                Forms\Components\Actions\Action::make('openVideo')
+                                                    ->icon('heroicon-o-play-circle')
+                                                    ->url(fn ($state) => $state ?: null, shouldOpenInNewTab: true)
+                                            ),
+                                    ]),
+
                                 Forms\Components\Section::make('Floor Plans')
                                     ->schema([
                                         Forms\Components\Repeater::make('floorPlans')

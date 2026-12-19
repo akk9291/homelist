@@ -24,6 +24,7 @@ class Property extends Model implements HasMedia
         'title',
         'slug',
         'description',
+        'video_url',
         'price',
         'bedrooms',
         'bathrooms',
@@ -343,5 +344,33 @@ class Property extends Model implements HasMedia
         }
 
         return $query;
+    }
+
+    /** Regex for the YouTube links we accept (watch, youtu.be, shorts, embed, live). */
+    public const YOUTUBE_PATTERN = '~^(?:https?://)?(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/|v/)|youtu\.be/|youtube-nocookie\.com/embed/)([A-Za-z0-9_-]{11})~i';
+
+    /** The 11-character YouTube video id from video_url, or null. */
+    public function youtubeId(): ?string
+    {
+        $url = trim((string) $this->video_url);
+        if ($url === '') {
+            return null;
+        }
+        if (preg_match('/^[A-Za-z0-9_-]{11}$/', $url)) {
+            return $url;
+        }
+        return preg_match(self::YOUTUBE_PATTERN, $url, $m) ? $m[1] : null;
+    }
+
+    public function youtubeEmbedUrl(bool $autoplay = false): ?string
+    {
+        $id = $this->youtubeId();
+        return $id ? 'https://www.youtube-nocookie.com/embed/' . $id . '?rel=0&modestbranding=1' . ($autoplay ? '&autoplay=1' : '') : null;
+    }
+
+    public function youtubeThumbnail(): ?string
+    {
+        $id = $this->youtubeId();
+        return $id ? 'https://i.ytimg.com/vi/' . $id . '/hqdefault.jpg' : null;
     }
 }

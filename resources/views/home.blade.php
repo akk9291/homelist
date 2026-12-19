@@ -177,9 +177,9 @@
                     @foreach($partners as $partner)
                         <li class="shrink-0 px-8 sm:px-10" @if($copy) aria-hidden="true" @endif>
                             @php $tag = $partner->website ? 'a' : 'span'; @endphp
-                            <{{ $tag }} @if($partner->website) href="{{ $partner->website }}" target="_blank" rel="noopener nofollow" @if($copy) tabindex="-1" @endif @endif class="flex items-center h-12 text-[#667189] hover:text-neem transition-colors" title="{{ $partner->name }}">
+                            <{{ $tag }} @if($partner->website) href="{{ $partner->website }}" target="_blank" rel="noopener nofollow" @if($copy) tabindex="-1" @endif @endif class="flex items-center h-14 sm:h-[72px] text-[#667189] hover:text-neem transition-colors" title="{{ $partner->name }}">
                                 @if($partner->logoUrl())
-                                    <img src="{{ $partner->logoUrl() }}" alt="{{ $copy ? '' : $partner->name }}" class="h-10 sm:h-12 w-auto max-w-[160px] object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition" loading="lazy">
+                                    <img src="{{ $partner->logoUrl() }}" alt="{{ $copy ? '' : $partner->name }}" class="h-14 sm:h-[72px] w-auto max-w-[170px] object-contain mix-blend-multiply" loading="lazy">
                                 @else
                                     <span class="font-display text-xl sm:text-2xl font-bold whitespace-nowrap">{{ $partner->name }}</span>
                                 @endif

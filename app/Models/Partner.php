@@ -12,6 +12,10 @@ class Partner extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo ? Property::publicUrl($this->logo) : null;
+        if (!$this->logo) {
+            return null;
+        }
+        // Logos bundled with the site live in public/images; uploaded ones in storage
+        return str_starts_with(ltrim($this->logo, '/'), 'images/') ? asset(ltrim($this->logo, '/')) : Property::publicUrl($this->logo);
     }
 }

@@ -222,6 +222,13 @@
                                 @error('propDescription') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
+                            <div>
+                                <label for="prop-video" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">YouTube video link <span class="font-normal text-slate-500">(optional)</span></label>
+                                <input id="prop-video" type="url" wire:model="propVideoUrl" placeholder="https://www.youtube.com/watch?v=… or https://youtu.be/…" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500 text-slate-900 dark:text-white">
+                                <p class="text-xs text-slate-500 mt-1">A walkthrough video gets far more enquiries. It plays on the property page.</p>
+                                @error('propVideoUrl') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+
                             <!-- Specs -->
                             <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
                                 <div>

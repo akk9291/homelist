@@ -322,7 +322,7 @@ class AgentDashboard extends Component
         $this->propFeaturedImageFile = null;
         $this->propGalleryFiles = [];
         $this->propGalleryUrls = $property->images->pluck('image')->toArray();
-        $this->propVideoUrl = '';
+        $this->propVideoUrl = $property->video_url ?: '';
         $this->propVirtualTourUrl = '';
         $this->propSelectedAmenities = $property->amenities->pluck('id')->toArray();
         $this->propPublished = $property->published;
@@ -338,6 +338,7 @@ class AgentDashboard extends Component
         $rules = [
             'propTitle' => 'required|string|max:255',
             'propDescription' => 'required|string',
+            'propVideoUrl' => ['nullable', 'url', 'max:255', 'regex:' . Property::YOUTUBE_PATTERN],
             'propPrice' => 'required|numeric|min:0',
             'propBedrooms' => 'required|integer|min:0',
             'propBathrooms' => 'required|integer|min:0',
@@ -370,6 +371,7 @@ class AgentDashboard extends Component
         $attributes = array_merge([
             'propTitle' => 'title',
             'propDescription' => 'description',
+            'propVideoUrl' => 'YouTube video link',
             'propPrice' => 'price',
             'propBedrooms' => 'bedrooms',
             'propBathrooms' => 'bathrooms',
@@ -420,6 +422,7 @@ class AgentDashboard extends Component
             'title' => $this->propTitle,
             'slug' => $this->propertyId ? Property::find($this->propertyId)->slug : Str::slug($this->propTitle) . '-' . rand(100,999),
             'description' => $this->propDescription,
+            'video_url' => trim($this->propVideoUrl) ?: null,
             'price' => $this->propPrice,
             'bedrooms' => $this->propBedrooms,
             'bathrooms' => $this->propBathrooms,

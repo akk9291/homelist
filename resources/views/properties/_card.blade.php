@@ -16,6 +16,12 @@
             @if($property->type)
                 <span class="bg-neem/85 backdrop-blur text-white text-xs font-semibold px-2.5 py-1 rounded-md shadow-sm">{{ Str::ucfirst($property->type->name) }}</span>
             @endif
+            @if($property->video_url && $property->youtubeId())
+                <span class="inline-flex items-center gap-1 bg-[#FF0000] text-white text-xs font-semibold px-2 py-1 rounded-md shadow-sm">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
+                    Video
+                </span>
+            @endif
             @if($property->featured)
                 <span class="bg-amber-500 text-neem text-xs font-bold px-2.5 py-1 rounded-md shadow-sm">Featured</span>
             @endif
