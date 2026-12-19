@@ -133,20 +133,24 @@
         </form>
 
         <div class="mt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-            <dl class="flex flex-wrap gap-x-10 gap-y-4">
-                <div>
-                    <dt class="text-sm text-[#B8C3D6]">Listings</dt>
-                    <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['properties']) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-sm text-[#B8C3D6]">Local agents</dt>
-                    <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['agents']) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-sm text-[#B8C3D6]">Cities</dt>
-                    <dd class="font-display text-3xl font-bold tabular">{{ number_format($stats['cities']) }}</dd>
-                </div>
-            </dl>
+            <div class="grid grid-cols-3 w-full sm:w-auto bg-white/[.07] backdrop-blur-md border border-white/15 rounded-2xl divide-x divide-white/10">
+                @foreach([
+                    ['Listings', $stats['properties'], 'Homes, plots & shops', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', route('properties.index')],
+                    ['Local agents', $stats['agents'], 'Verified & reviewed', 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm13 9v-1a4 4 0 0 0-3-3.87M16 3.13a3.5 3.5 0 0 1 0 6.75', route('agents.index')],
+                    ['Cities', $stats['cities'], 'Across MP & Maharashtra', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 12 2.5a7 7 0 0 1 7 7C19 14.8 12 21 12 21zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', route('properties.index')],
+                ] as [$label, $value, $note, $icon, $href])
+                    <a href="{{ $href }}" class="group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3.5 px-4 sm:px-6 py-4 first:rounded-l-2xl last:rounded-r-2xl hover:bg-white/[.06] transition-colors">
+                        <span class="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500 text-neem flex items-center justify-center shadow-[0_6px_18px_rgba(242,169,0,.25)]" aria-hidden="true">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="{{ $icon }}"/></svg>
+                        </span>
+                        <span class="min-w-0">
+                            <span class="block font-display text-2xl sm:text-[1.9rem] font-bold leading-none tabular text-white">{{ number_format($value) }}<span class="text-amber-400">+</span></span>
+                            <span class="block mt-1 text-sm font-semibold text-white/90">{{ $label }}</span>
+                            <span class="hidden md:block text-xs text-[#B8C3D6] whitespace-nowrap">{{ $note }}</span>
+                        </span>
+                    </a>
+                @endforeach
+            </div>
 
             @if($heroListing)
                 <a href="{{ route('properties.show', $heroListing->slug) }}" class="group flex items-center gap-4 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-xl p-3 pr-5 max-w-md">
