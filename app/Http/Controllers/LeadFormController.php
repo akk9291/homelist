@@ -59,6 +59,7 @@ class LeadFormController extends Controller
             'consent' => 'accepted',
         ], [
             'phone.regex' => 'Enter a valid mobile number.',
+            'phone.min' => 'Enter a valid 10-digit mobile number.',
             'city_id.required' => 'Choose the city the property is in.',
             'expected_price.required' => 'Enter the expected price or monthly rent.',
             'photos.*.max' => 'Each photo must be under 5 MB.',
@@ -127,6 +128,7 @@ class LeadFormController extends Controller
             'consent' => 'accepted',
         ], [
             'phone.regex' => 'Enter a valid mobile number.',
+            'phone.min' => 'Enter a valid 10-digit mobile number.',
             'city_id.required' => 'Choose the city you want the property in.',
             'consent.accepted' => 'Please agree to be contacted so we can send you matching properties.',
         ]);
@@ -173,7 +175,7 @@ class LeadFormController extends Controller
             'message' => 'nullable|string|max:1000',
             'property_id' => 'nullable|integer|exists:properties,id',
             'page' => 'nullable|string|max:255',
-        ], ['phone.regex' => 'Enter a valid mobile number.']);
+        ], ['phone.regex' => 'Enter a valid mobile number.', 'phone.min' => 'Enter a valid 10-digit mobile number.']);
 
         $property = !empty($data['property_id']) ? Property::find($data['property_id']) : null;
 
