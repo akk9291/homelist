@@ -23,7 +23,7 @@ class VisitorStats
     public static function summary(): array
     {
         return Cache::remember('visitor_stats_summary', 60, function () {
-            $empty = ['today' => 0, 'week' => 0, 'month' => 0, 'all_time' => 0, 'online' => 0, 'views_today' => 0, 'views_all_time' => 0];
+            $empty = ['yesterday' => 0, 'today' => 0, 'week' => 0, 'month' => 0, 'all_time' => 0, 'online' => 0, 'views_today' => 0, 'views_all_time' => 0];
             if (!Schema::hasTable('site_visits')) {
                 return $empty;
             }
@@ -31,16 +31,22 @@ class VisitorStats
             $today = self::today();
             $t = DB::table('site_visits');
 
+            // Visitors and views counted by the old WordPress site before this one went live
+            $settings = \App\Models\Setting::current();
+            $baseTotal = (int) ($settings->visitor_base_total ?? 0);
+            $baseViews = (int) ($settings->visitor_base_views ?? 0);
+
             return [
                 'today' => (clone $t)->where('visit_date', $today->toDateString())->count(),
                 // Week starts Monday
                 'week' => (clone $t)->where('visit_date', '>=', $today->copy()->startOfWeek()->toDateString())->distinct()->count('visitor_key'),
                 'month' => (clone $t)->where('visit_date', '>=', $today->copy()->startOfMonth()->toDateString())->distinct()->count('visitor_key'),
-                'all_time' => (clone $t)->distinct()->count('visitor_key'),
+                'all_time' => $baseTotal + (clone $t)->distinct()->count('visitor_key'),
                 // Anyone who loaded a page in the last 5 minutes
                 'online' => (clone $t)->where('last_seen_at', '>=', now()->subMinutes(5))->count(),
                 'views_today' => (int) (clone $t)->where('visit_date', $today->toDateString())->sum('page_views'),
-                'views_all_time' => (int) (clone $t)->sum('page_views'),
+                'views_all_time' => $baseViews + (int) (clone $t)->sum('page_views'),
+                'yesterday' => (clone $t)->where('visit_date', $today->copy()->subDay()->toDateString())->count(),
             ];
         });
     }

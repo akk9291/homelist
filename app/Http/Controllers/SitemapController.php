@@ -51,12 +51,14 @@ class SitemapController extends Controller
 
     public function pages()
     {
-        $xml = Cache::remember('sitemap_pages_v2', self::TTL, function () {
+        $xml = Cache::remember('sitemap_pages_v3', self::TTL, function () {
             $urls = [
                 ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
                 ['loc' => route('properties.index'), 'priority' => '0.9', 'changefreq' => 'daily'],
                 ['loc' => route('agents.index'), 'priority' => '0.7', 'changefreq' => 'weekly'],
                 ['loc' => route('pages.emi'), 'priority' => '0.6', 'changefreq' => 'monthly'],
+                ['loc' => route('leads.property'), 'priority' => '0.7', 'changefreq' => 'monthly'],
+                ['loc' => route('leads.requirement'), 'priority' => '0.7', 'changefreq' => 'monthly'],
                 ['loc' => route('pages.about'), 'priority' => '0.5', 'changefreq' => 'monthly'],
                 ['loc' => route('pages.contact'), 'priority' => '0.5', 'changefreq' => 'monthly'],
                 ['loc' => route('pages.blog'), 'priority' => '0.6', 'changefreq' => 'weekly'],

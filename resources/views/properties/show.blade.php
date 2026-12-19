@@ -82,6 +82,9 @@
     <meta property="article:modified_time" content="{{ optional($property->updated_at)->toAtomString() }}">
 @endpush
 
+@section('enquiry_property', $property->id)
+@section('enquiry_property_title', $property->title)
+
 @section('content')
 @php
     $residential = $property->bedrooms || in_array(Str::lower((string) $typeName), ['residential', 'farm house', 'hostel building']);
@@ -435,12 +438,4 @@
     </section>
 @endif
 
-{{-- Mobile contact bar --}}
-<div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist px-4 py-3 flex items-center gap-3 pr-24">
-    <div class="min-w-0">
-        <p class="font-display text-xl font-bold text-neem tabular leading-none">{{ $property->price_label }}</p>
-        <p class="text-xs text-[#667189] truncate">{{ $property->title }}</p>
-    </div>
-    <a href="#inquiry" class="btn-primary ml-auto !py-2.5 shrink-0">Contact</a>
-</div>
 @endsection

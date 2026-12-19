@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LeadFormController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AgentDirectoryController;
@@ -32,6 +33,15 @@ Route::get('/properties/{slug}/brochure', [PropertyController::class, 'brochure'
 Route::get('/properties/{slug}', [PropertyController::class, 'show'])->name('properties.show');
 Route::get('/search', [PropertyController::class, 'search'])->name('properties.search');
 Route::post('/inquiry', [PropertyController::class, 'inquiry'])->middleware('throttle:10,1')->name('properties.inquiry');
+
+// Lead forms (same addresses as the old WordPress site)
+Route::get('/post-your-property', [LeadFormController::class, 'createProperty'])->name('leads.property');
+Route::post('/post-your-property', [LeadFormController::class, 'storeProperty'])->middleware('throttle:6,1')->name('leads.property.store');
+Route::get('/post-your-property/thank-you', [LeadFormController::class, 'thanks'])->defaults('kind', 'property')->name('leads.property.thanks');
+Route::get('/post-your-requirement', [LeadFormController::class, 'createRequirement'])->name('leads.requirement');
+Route::post('/post-your-requirement', [LeadFormController::class, 'storeRequirement'])->middleware('throttle:6,1')->name('leads.requirement.store');
+Route::get('/post-your-requirement/thank-you', [LeadFormController::class, 'thanks'])->defaults('kind', 'requirement')->name('leads.requirement.thanks');
+Route::post('/enquire', [LeadFormController::class, 'storeEnquiry'])->middleware('throttle:10,1')->name('leads.enquiry');
 
 Route::get('/agents', [AgentDirectoryController::class, 'index'])->name('agents.index');
 Route::post('/testimonials', [AgentDirectoryController::class, 'storeTestimonial'])->middleware('throttle:5,1')->name('testimonials.store');

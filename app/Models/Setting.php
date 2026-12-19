@@ -29,6 +29,8 @@ class Setting extends Model
         'map_embed_code',
         'footer_text',
         'website_views',
+        'visitor_base_total',
+        'visitor_base_views',
         'mail_host',
         'mail_port',
         'mail_username',

@@ -129,6 +129,11 @@
         .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 1px solid #DCE2EC; background: #fff; color: #13213C; font-weight: 600; border-radius: 10px; padding: .65rem 1rem; transition: border-color .15s, background .15s; }
         .btn-ghost:hover { border-color: #13213C; }
         [x-cloak] { display: none !important; }
+        /* Google Translate: keep its own banner and tooltips hidden, we show our own selector */
+        body { top: 0 !important; }
+        body > .skiptranslate, .goog-te-banner-frame, iframe.skiptranslate, #goog-gt-tt, .goog-te-balloon-frame, .VIpgJd-ZVi9od-ORHb-OEVmcd, .VIpgJd-ZVi9od-aZ2wEe-wOHMyf { display: none !important; }
+        .goog-text-highlight { background: none !important; box-shadow: none !important; }
+        #google_translate_element { display: none; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
     </style>
     @livewireStyles
@@ -136,6 +141,48 @@
 </head>
 <body class="bg-paper text-[#3A4459] antialiased font-sans flex flex-col min-h-screen">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] bg-white px-4 py-2 rounded-lg shadow">Skip to content</a>
+
+    @php
+        $langs = ['en' => 'English', 'hi' => 'हिन्दी', 'mr' => 'मराठी', 'gu' => 'ગુજરાતી', 'pa' => 'ਪੰਜਾਬੀ', 'bn' => 'বাংলা', 'ta' => 'தமிழ்', 'te' => 'తెలుగు', 'kn' => 'ಕನ್ನಡ', 'ml' => 'മലയാളം', 'ur' => 'اردو'];
+        $waNumber = preg_replace('/[^0-9]/', '', $settings->contact_whatsapp ?: $settings->contact_phone ?: '');
+        $telNumber = preg_replace('/[^0-9+]/', '', $settings->contact_phone ?: $settings->contact_whatsapp ?: '');
+    @endphp
+    {{-- Top bar: contact and language --}}
+    <div class="bg-neem text-[#B8C3D6] text-[13px]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-5 min-w-0">
+                @if($telNumber)
+                    <a href="tel:{{ $telNumber }}" class="notranslate inline-flex items-center gap-1.5 text-white hover:text-amber-400 tabular whitespace-nowrap">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+                        {{ $settings->contact_phone ?: $settings->contact_whatsapp }}
+                    </a>
+                @endif
+                @if($settings->contact_email)
+                    <a href="mailto:{{ $settings->contact_email }}" class="notranslate hidden md:inline hover:text-white truncate">{{ $settings->contact_email }}</a>
+                @endif
+            </div>
+            <div class="relative shrink-0" x-data="langPicker()" @click.outside="open = false" @keydown.escape.window="open = false">
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="listbox"
+                        class="notranslate inline-flex items-center gap-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-neem font-semibold pl-2.5 pr-2 py-1 leading-none">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+                    <span x-text="current === 'en' ? 'Select language' : labels[current]">Select language</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <ul x-show="open" x-cloak x-transition.opacity role="listbox" aria-label="Language"
+                    class="notranslate absolute right-0 mt-2 w-44 max-h-80 overflow-auto rounded-xl bg-white shadow-xl ring-1 ring-black/5 py-1.5 z-[70] text-sm text-neem">
+                    @foreach($langs as $code => $label)
+                        <li>
+                            <button type="button" role="option" :aria-selected="(current === '{{ $code }}').toString()" @click="choose('{{ $code }}')"
+                                    class="w-full text-left px-3.5 py-2 hover:bg-paper flex items-center justify-between" :class="current === '{{ $code }}' && 'font-semibold'" lang="{{ $code }}">
+                                {{ $label }}
+                                <svg x-show="current === '{{ $code }}'" class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                            </button>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    </div>
 
     <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-mist" x-data="{ open: false }" @keydown.escape.window="open = false">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center justify-between gap-6">
@@ -160,16 +207,39 @@
             </nav>
 
             <div class="hidden lg:flex items-center gap-2 text-[15px] font-medium">
-                @if($settings->contact_phone)
-                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->contact_phone) }}" class="hidden xl:inline whitespace-nowrap px-3 py-2 text-[#3A4459] hover:text-neem tabular">{{ $settings->contact_phone }}</a>
-                @endif
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-ghost">My account</a>
-                    <a href="{{ route('logout') }}" class="px-3 py-2 text-[#667189] hover:text-red-600">Log out</a>
+                    <a href="{{ route('dashboard') }}" class="px-3 py-2 text-[#3A4459] hover:text-neem whitespace-nowrap">My account</a>
                 @else
-                    <a href="{{ route('login') }}" class="px-3 py-2 text-[#3A4459] hover:text-neem">Log in</a>
-                    <a href="{{ route('register', ['role' => 'agent']) }}" class="btn-primary !py-2.5">List a property</a>
+                    <a href="{{ route('login') }}" class="px-3 py-2 text-[#3A4459] hover:text-neem whitespace-nowrap">Log in</a>
                 @endauth
+                <div class="relative" x-data="{ pp: false }" @click.outside="pp = false" @keydown.escape.window="pp = false">
+                    <button type="button" @click="pp = !pp" :aria-expanded="pp.toString()" aria-haspopup="true" class="btn-primary !py-2.5 !pl-4 !pr-3 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+                        Post property
+                        <span class="rounded bg-amber-500 text-neem text-[10px] font-bold px-1.5 py-0.5 leading-none">FREE</span>
+                        <svg class="w-4 h-4 transition-transform" :class="pp && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div x-show="pp" x-cloak x-transition.origin.top.right class="absolute right-0 mt-2 w-80 rounded-2xl bg-white shadow-xl ring-1 ring-black/5 p-2 z-[60]">
+                        <a href="{{ route('leads.property') }}" class="flex gap-3 rounded-xl p-3 hover:bg-paper">
+                            <span class="shrink-0 w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+                            </span>
+                            <span>
+                                <span class="block font-semibold text-neem">Post your property</span>
+                                <span class="block text-sm text-[#667189] font-normal">For owners, brokers and builders</span>
+                            </span>
+                        </a>
+                        <a href="{{ route('leads.requirement') }}" class="flex gap-3 rounded-xl p-3 hover:bg-paper">
+                            <span class="shrink-0 w-10 h-10 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/></svg>
+                            </span>
+                            <span>
+                                <span class="block font-semibold text-neem">Post your requirement</span>
+                                <span class="block text-sm text-[#667189] font-normal">Tell us what you want to buy or rent</span>
+                            </span>
+                        </a>
+                    </div>
+                </div>
             </div>
 
             <button type="button" class="lg:hidden -mr-2 p-2 rounded-lg text-neem" @click="open = !open" :aria-expanded="open.toString()" aria-controls="mobile-nav" aria-label="Open menu">
@@ -180,6 +250,16 @@
 
         <div id="mobile-nav" x-show="open" x-cloak x-transition.opacity class="lg:hidden border-t border-mist bg-white">
             <nav class="max-w-7xl mx-auto px-4 py-3 flex flex-col text-base font-medium" aria-label="Mobile">
+                <div class="grid grid-cols-2 gap-2 pb-3 border-b border-mist/70">
+                    <a href="{{ route('leads.property') }}" class="rounded-xl bg-neem text-white p-3">
+                        <span class="block font-semibold">Post property <span class="rounded bg-amber-500 text-neem text-[10px] font-bold px-1 py-0.5 align-middle">FREE</span></span>
+                        <span class="block text-xs text-[#B8C3D6] font-normal mt-0.5">Owners, brokers, builders</span>
+                    </a>
+                    <a href="{{ route('leads.requirement') }}" class="rounded-xl bg-paper border border-mist text-neem p-3">
+                        <span class="block font-semibold">Post requirement</span>
+                        <span class="block text-xs text-[#667189] font-normal mt-0.5">What you want to buy or rent</span>
+                    </a>
+                </div>
                 @foreach($navLinks as $link)
                     <a href="{{ route($link['route']) }}" class="py-3 border-b border-mist/70 flex justify-between {{ $link['active'] ? 'text-primary-600' : 'text-neem' }}">
                         {{ $link['label'] }}
@@ -262,6 +342,8 @@
                 <h2 class="text-white font-semibold text-base mb-4">Explore</h2>
                 <ul class="space-y-2.5">
                     <li><a href="{{ route('properties.index') }}" class="hover:text-white">All properties</a></li>
+                    <li><a href="{{ route('leads.property') }}" class="hover:text-white">Post your property</a></li>
+                    <li><a href="{{ route('leads.requirement') }}" class="hover:text-white">Post your requirement</a></li>
                     <li><a href="{{ route('compare') }}" class="hover:text-white">Compare</a></li>
                     <li><a href="{{ route('agents.index') }}" class="hover:text-white">Agents &amp; reviews</a></li>
                     <li><a href="{{ route('pages.emi') }}" class="hover:text-white">EMI calculator</a></li>
@@ -315,15 +397,22 @@
                     <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 lg:ml-auto">
                         @foreach([
                             'today' => 'Visitors today',
-                            'week' => 'This week',
+                            'yesterday' => 'Yesterday',
                             'month' => 'This month',
-                            'all_time' => 'All time',
                         ] as $key => $label)
                             <div class="sm:border-l sm:first:border-l-0 border-white/10 sm:pl-8 sm:first:pl-0">
                                 <dt class="text-xs text-[#B8C3D6]">{{ $label }}</dt>
-                                <dd class="font-display text-2xl font-bold tabular {{ $key === 'today' ? 'text-amber-400' : 'text-white' }}">{{ number_format($visitorStats[$key]) }}</dd>
+                                <dd class="font-display text-2xl font-bold tabular {{ $key === 'today' ? 'text-amber-400' : 'text-white' }}">{{ number_format($visitorStats[$key] ?? 0) }}</dd>
                             </div>
                         @endforeach
+                        <div class="col-span-2 sm:col-span-1 sm:border-l border-white/10 sm:pl-8">
+                            <dt class="text-xs text-[#B8C3D6]">Total visitors</dt>
+                            <dd class="notranslate mt-1 flex gap-0.5" aria-label="{{ number_format($visitorStats['all_time']) }} total visitors">
+                                @foreach(str_split((string) $visitorStats['all_time']) as $digit)
+                                    <span class="w-6 h-8 rounded-md bg-gradient-to-b from-white/15 to-white/5 ring-1 ring-white/10 text-white font-display font-bold text-lg flex items-center justify-center tabular" aria-hidden="true">{{ $digit }}</span>
+                                @endforeach
+                            </dd>
+                        </div>
                     </dl>
                 </div>
             </div>
@@ -339,14 +428,114 @@
         </div>
     </footer>
 
-    @if($settings->contact_whatsapp)
-        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings->contact_whatsapp) }}?text={{ urlencode('Hello, I found you on ' . $siteName . ' and have a question about a property.') }}"
-           target="_blank" rel="noopener"
-           class="fixed bottom-5 right-5 z-40 bg-[#25D366] hover:bg-[#1FBE5B] text-white h-14 w-14 rounded-full shadow-lg flex items-center justify-center transition-colors"
-           aria-label="Chat with us on WhatsApp">
-            <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.946C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.82 9.82 0 001.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-        </a>
-    @endif
+    {{-- Call / WhatsApp / Enquire bar (every page). Pages can pass a property via @section('enquiry_property', id). --}}
+    @php
+        $enqPropertyId = trim($__env->yieldContent('enquiry_property'));
+        $enqPropertyTitle = html_entity_decode(trim($__env->yieldContent('enquiry_property_title')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $waText = $enqPropertyTitle
+            ? "Hi, I'm interested in \"{$enqPropertyTitle}\" on {$siteName}: " . url()->current()
+            : "Hi, I am interested in a property on {$siteName}.";
+        $hideBar = request()->routeIs('login', 'register', 'password.*', 'agent.*', 'customer.*', 'dashboard', 'subscription.*');
+    @endphp
+    @unless($hideBar)
+        <div x-data="{ open: {{ $errors->enquiry->any() ? 'true' : 'false' }} }" @open-enquiry.window="open = true" @keydown.escape.window="open = false">
+            <div class="fixed z-40 inset-x-0 bottom-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-5">
+                <div class="grid grid-cols-3 sm:flex items-stretch gap-0 sm:gap-1 bg-white border-t sm:border border-mist sm:rounded-2xl shadow-[0_-4px_20px_rgba(19,33,60,.08)] sm:shadow-[0_10px_30px_rgba(19,33,60,.18)] p-1.5">
+                    @if($telNumber)
+                        <a href="tel:{{ $telNumber }}" class="flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold text-neem hover:bg-paper">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+                            Call
+                        </a>
+                    @endif
+                    @if($waNumber)
+                        <a href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode($waText) }}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold text-neem hover:bg-paper">
+                            <svg class="w-5 h-5 text-[#25D366]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.946C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.82 9.82 0 001.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                            WhatsApp
+                        </a>
+                    @endif
+                    <button type="button" @click="open = true" class="flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-semibold bg-amber-500 hover:bg-amber-400 text-neem">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 20.4 22 12 2.4 3.6 2.4 10l14 2-14 2z"/></svg>
+                        Enquire
+                    </button>
+                </div>
+            </div>
+
+            {{-- Quick enquiry form --}}
+            <div x-show="open" x-cloak class="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="enq-title">
+                <div class="absolute inset-0 bg-neem/60" @click="open = false" x-show="open" x-transition.opacity></div>
+                <form action="{{ route('leads.enquiry') }}" method="POST" x-show="open" x-transition
+                      class="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-6 sm:p-7 space-y-4 shadow-2xl"
+                      x-init="$watch('open', v => v && $nextTick(() => $refs.enqName.focus()))">
+                    @csrf
+                    <div class="hidden" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+                    @if($enqPropertyId)<input type="hidden" name="property_id" value="{{ $enqPropertyId }}">@endif
+                    <input type="hidden" name="page" value="{{ url()->current() }}">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h2 id="enq-title" class="font-display text-2xl font-bold text-neem">Get a call back</h2>
+                            <p class="text-sm text-[#667189] mt-1">{{ $enqPropertyTitle ? 'About: ' . $enqPropertyTitle : 'Leave your number and our team will call you.' }}</p>
+                        </div>
+                        <button type="button" @click="open = false" class="-mr-2 -mt-1 p-2 rounded-lg text-[#667189] hover:text-neem" aria-label="Close">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                        </button>
+                    </div>
+                    <div>
+                        <label for="enq-name" class="field-label">Name</label>
+                        <input id="enq-name" x-ref="enqName" type="text" name="name" value="{{ old('name', auth()->user()?->name) }}" required maxlength="100" autocomplete="name" class="field @if($errors->enquiry->has('name')) !border-red-400 @endif">
+                        @if($errors->enquiry->has('name'))<p class="text-sm text-red-600 mt-1">{{ $errors->enquiry->first('name') }}</p>@endif
+                    </div>
+                    <div>
+                        <label for="enq-phone" class="field-label">Mobile number</label>
+                        <input id="enq-phone" type="tel" name="phone" value="{{ old('phone') }}" required inputmode="tel" autocomplete="tel" placeholder="98XXX XXXXX" class="field tabular @if($errors->enquiry->has('phone')) !border-red-400 @endif">
+                        @if($errors->enquiry->has('phone'))<p class="text-sm text-red-600 mt-1">{{ $errors->enquiry->first('phone') }}</p>@endif
+                    </div>
+                    <div>
+                        <label for="enq-msg" class="field-label">Message <span class="font-normal text-[#667189]">(optional)</span></label>
+                        <textarea id="enq-msg" name="message" rows="3" maxlength="1000" class="field" placeholder="{{ $enqPropertyTitle ? 'Is it still available? When can I visit?' : 'What are you looking for?' }}">{{ old('message') }}</textarea>
+                    </div>
+                    <button type="submit" class="btn-primary w-full">Request a call back</button>
+                    <p class="text-xs text-[#667189] text-center">By submitting, you agree to be contacted by {{ $siteName }}.</p>
+                </form>
+            </div>
+        </div>
+        <div class="h-20 sm:h-0" aria-hidden="true"></div>
+    @endunless
+
+    {{-- Language: Google Translate runs only once a visitor picks a language --}}
+    <div id="google_translate_element"></div>
+    <script>
+        function langPicker() {
+            const labels = @json($langs);
+            const m = document.cookie.match(/(?:^|;\s*)googtrans=\/[a-z-]+\/([a-z-]+)/i);
+            return {
+                open: false,
+                labels,
+                current: m && labels[m[1]] ? m[1] : 'en',
+                choose(code) {
+                    const host = location.hostname;
+                    const parts = host.split('.');
+                    const domains = ['', host];
+                    if (parts.length > 2) domains.push('.' + parts.slice(-2).join('.'));
+                    if (parts.length > 1) domains.push('.' + host);
+                    const expire = code === 'en' ? 'Thu, 01 Jan 1970 00:00:00 GMT' : new Date(Date.now() + 365 * 864e5).toUTCString();
+                    domains.forEach(d => {
+                        document.cookie = 'googtrans=' + (code === 'en' ? '' : '/en/' + code) + ';expires=' + expire + ';path=/' + (d ? ';domain=' + d : '');
+                    });
+                    this.open = false;
+                    location.reload();
+                },
+            };
+        }
+        if (/(?:^|;\s*)googtrans=\/[a-z-]+\/(?!en\b)[a-z-]+/i.test(document.cookie)) {
+            window.googleTranslateElementInit = function () {
+                new google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: '{{ implode(',', array_keys($langs)) }}', autoDisplay: false }, 'google_translate_element');
+            };
+            const gt = document.createElement('script');
+            gt.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+            gt.defer = true;
+            document.head.appendChild(gt);
+        }
+    </script>
 
     @livewireScripts
     @yield('scripts')

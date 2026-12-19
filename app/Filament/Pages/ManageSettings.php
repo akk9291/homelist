@@ -107,6 +107,23 @@ class ManageSettings extends Page implements HasForms
                                     ->label('LinkedIn URL'),
                             ]),
 
+                        Tabs\Tab::make('Visitor Counter')
+                            ->icon('heroicon-o-chart-bar')
+                            ->schema([
+                                TextInput::make('visitor_base_total')
+                                    ->label('Visitors counted before this website')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->helperText('Added to the "All time" number in the footer. Set to the old WordPress site\'s Total Users count (351,508 on 19 Dec 2026).'),
+                                TextInput::make('visitor_base_views')
+                                    ->label('Page views counted before this website')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->helperText('Added to the all-time page views on the admin dashboard. Leave 0 if unknown.'),
+                            ]),
+
                         Tabs\Tab::make('Mail Settings')
                             ->icon('heroicon-o-envelope-open')
                             ->schema([
@@ -145,6 +162,7 @@ class ManageSettings extends Page implements HasForms
         $setting->update($this->form->getState());
         
         Setting::clearCache();
+        \Illuminate\Support\Facades\Cache::forget('visitor_stats_summary');
 
         Notification::make()
             ->title('Settings saved successfully!')
