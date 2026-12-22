@@ -433,9 +433,7 @@
                         @error('name')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label for="i-phone" class="field-label">Phone</label>
-                        <input id="i-phone" type="tel" name="phone" value="{{ old('phone') }}" required autocomplete="tel" placeholder="+91" class="field @error('phone') !border-red-400 @enderror">
-                        @error('phone')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
+                        @include('partials.phone-otp', ['name' => 'phone', 'id' => 'i-phone', 'label' => 'Phone', 'value' => old('phone'), 'error' => $errors->first('phone')])
                     </div>
                     <div>
                         <label for="i-email" class="field-label">Email</label>

@@ -182,6 +182,15 @@ class LeadFormController extends Controller
             'page' => 'nullable|string|max:255',
         ], ['phone.regex' => 'Enter a valid mobile number.', 'phone.min' => 'Enter a valid 10-digit mobile number.']);
 
+        if (PhoneOtp::enabled()) {
+            if (!PhoneOtp::isVerified($data['phone'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'phone' => 'Please verify your mobile number with the OTP first.',
+                ])->errorBag('enquiry');
+            }
+            PhoneOtp::forget($data['phone']);
+        }
+
         $property = !empty($data['property_id']) ? Property::find($data['property_id']) : null;
 
         PropertyInquiry::create([

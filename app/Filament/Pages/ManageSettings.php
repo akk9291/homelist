@@ -112,7 +112,7 @@ class ManageSettings extends Page implements HasForms
                             ->schema([
                                 \Filament\Forms\Components\Toggle::make('sms_enabled')
                                     ->label('Verify mobile numbers by OTP')
-                                    ->helperText('When on, Registration, Post your Property and Post your Requirement ask for a one-time code sent by SMS. It only works once every field below is filled in.'),
+                                    ->helperText('When on, Registration, Post your Property, Post your Requirement and both enquiry forms ask for a one-time code sent by SMS. It only works once every field below is filled in.'),
                                 \Filament\Forms\Components\Grid::make(2)->schema([
                                     TextInput::make('sms_username')->label('SMS panel username'),
                                     TextInput::make('sms_api_key')

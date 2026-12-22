@@ -484,11 +484,7 @@
                         <input id="enq-name" x-ref="enqName" type="text" name="name" value="{{ old('name', auth()->user()?->name) }}" required maxlength="100" autocomplete="name" class="field @if($errors->enquiry->has('name')) !border-red-400 @endif">
                         @if($errors->enquiry->has('name'))<p class="text-sm text-red-600 mt-1">{{ $errors->enquiry->first('name') }}</p>@endif
                     </div>
-                    <div>
-                        <label for="enq-phone" class="field-label">Mobile number</label>
-                        <input id="enq-phone" type="tel" name="phone" value="{{ old('phone') }}" required inputmode="tel" autocomplete="tel" placeholder="98XXX XXXXX" class="field tabular @if($errors->enquiry->has('phone')) !border-red-400 @endif">
-                        @if($errors->enquiry->has('phone'))<p class="text-sm text-red-600 mt-1">{{ $errors->enquiry->first('phone') }}</p>@endif
-                    </div>
+                    @include('partials.phone-otp', ['name' => 'phone', 'id' => 'enq-phone', 'label' => 'Mobile number', 'value' => old('phone'), 'error' => $errors->enquiry->first('phone')])
                     <div>
                         <label for="enq-msg" class="field-label">Message <span class="font-normal text-[#667189]">(optional)</span></label>
                         <textarea id="enq-msg" name="message" rows="3" maxlength="1000" class="field" placeholder="{{ $enqPropertyTitle ? 'Is it still available? When can I visit?' : 'What are you looking for?' }}">{{ old('message') }}</textarea>

@@ -396,6 +396,13 @@ class PropertyController extends Controller
             'phone.required' => 'Add a phone number so the agent can call you back.',
         ]);
 
+        if (\App\Services\PhoneOtp::enabled()) {
+            if (!\App\Services\PhoneOtp::isVerified($validated['phone'])) {
+                return back()->withInput()->withErrors(['phone' => 'Please verify your mobile number with the OTP before sending.']);
+            }
+            \App\Services\PhoneOtp::forget($validated['phone']);
+        }
+
         PropertyInquiry::create($validated);
         $property = Property::with('agent')->find($validated['property_id']);
 
