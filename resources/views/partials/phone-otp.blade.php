@@ -21,8 +21,8 @@
             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-[#667189] tabular pointer-events-none">+91</span>
             <input id="{{ $id }}" x-ref="phone" type="tel" name="{{ $name }}" value="{{ $value }}" @if($wire) wire:model="{{ $wire }}" @endif
                    @input="onPhoneInput()" @if($required) required @endif inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="98XXX XXXXX"
-                   class="field !pl-12 tabular {{ !empty($error) ? '!border-red-400' : '' }}" :class="verified && '!border-emerald-500 !pr-10'">
-            <svg x-show="verified" x-cloak class="absolute right-3 inset-y-0 my-auto w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                   class="field !pl-12 tabular {{ !empty($error) ? '!border-red-400' : '' }}" :class="enabled && verified && '!border-emerald-500 !pr-10'">
+            <svg x-show="enabled && verified" x-cloak class="absolute right-3 inset-y-0 my-auto w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
         </div>
         @if($otpOn)
             <button type="button" x-show="!verified" @click="send()" :disabled="busy || wait > 0"
