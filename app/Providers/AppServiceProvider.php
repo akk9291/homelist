@@ -31,6 +31,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Livewire posts to /livewire/update at the domain root. When the site runs in a
+        // subfolder (e.g. localhost/homelist/public) that misses the app, so point it at the real address.
+        \Filament\Support\Facades\FilamentView::registerRenderHook(
+            \Filament\View\PanelsRenderHook::BODY_END,
+            fn (): string => self::livewireSubfolderFix(),
+        );
+
         // Site-styled page numbers (the default view switches to dark mode on dark-theme computers)
         \Illuminate\Pagination\Paginator::defaultView('partials.pagination');
 
@@ -95,5 +102,17 @@ class AppServiceProvider extends ServiceProvider
                 'mail.from.name' => $settingsObj->mail_from_name ?: $settingsObj->site_name,
             ]);
         }
+    }
+
+    /** Script that corrects Livewire's update address for subfolder installs; empty at a domain root. */
+    public static function livewireSubfolderFix(): string
+    {
+        $base = request()->getBasePath();
+        if ($base === '' || $base === '/') {
+            return '';
+        }
+        $uri = json_encode(rtrim($base, '/') . '/livewire/update');
+        // Livewire adds its own script tag after this one, so apply the fix again once the page is parsed
+        return '<script>(function () { function fix() { document.querySelectorAll("[data-update-uri]").forEach(function (e) { e.setAttribute("data-update-uri", ' . $uri . '); }); if (window.livewireScriptConfig) { window.livewireScriptConfig.uri = ' . $uri . '; } } fix(); document.addEventListener("DOMContentLoaded", fix); document.addEventListener("livewire:init", fix); })();</script>';
     }
 }

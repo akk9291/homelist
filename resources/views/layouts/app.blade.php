@@ -599,6 +599,7 @@
     </script>
 
     @livewireScripts
+    {!! \App\Providers\AppServiceProvider::livewireSubfolderFix() !!}
     @yield('scripts')
 </body>
 </html>
