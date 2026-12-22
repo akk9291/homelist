@@ -139,21 +139,32 @@ class ManageSettings extends Page implements HasForms
                                         ->form([
                                             TextInput::make('mobile')->label('Send a test OTP to')->tel()->required()->placeholder('98XXX XXXXX'),
                                         ])
-                                        ->modalDescription('Save your settings first. This sends one OTP SMS using the saved settings and shows the panel\'s reply.')
-                                        ->action(function (array $data) {
+                                        ->modalDescription('Sends one OTP SMS using the settings on this screen (saved or not) and shows the SMS panel\'s reply.')
+                                        ->action(function (array $data, \Filament\Forms\Get $get) {
                                             $phone = \App\Services\PhoneOtp::normalize($data['mobile']);
-                                            $s = Setting::current();
                                             if (!$phone) {
                                                 Notification::make()->title('Enter a valid 10-digit mobile number')->danger()->send();
                                                 return;
                                             }
+                                            // Use what is on screen now (saved or not); an empty key box means "use the saved key"
+                                            $s = (clone Setting::current())->fill(array_filter([
+                                                'sms_username' => $get('sms_username'),
+                                                'sms_sender_id' => $get('sms_sender_id'),
+                                                'sms_route' => $get('sms_route'),
+                                                'sms_template_id' => $get('sms_template_id'),
+                                                'sms_api_url' => $get('sms_api_url'),
+                                                'sms_otp_template' => $get('sms_otp_template'),
+                                                'sms_api_key' => $get('sms_api_key'),
+                                            ], fn ($v) => filled($v)));
                                             if (!\App\Services\SmsGateway::configured($s)) {
-                                                Notification::make()->title('Fill in and save every SMS field first')->warning()->send();
+                                                $missing = collect(['sms_username' => 'username', 'sms_api_key' => 'API key', 'sms_sender_id' => 'sender ID', 'sms_route' => 'route', 'sms_template_id' => 'template ID', 'sms_otp_template' => 'OTP message'])
+                                                    ->filter(fn ($label, $key) => blank($s->{$key}))->implode(', ');
+                                                Notification::make()->title('Missing: ' . $missing)->warning()->send();
                                                 return;
                                             }
                                             $res = app(\App\Services\SmsGateway::class)->send($phone, \App\Services\SmsGateway::otpMessage((string) random_int(100000, 999999), $s), $s);
                                             Notification::make()
-                                                ->title($res['ok'] ? 'Test SMS sent' : 'The SMS panel did not accept the message')
+                                                ->title($res['ok'] ? 'Test SMS sent. Now press Save at the bottom.' : 'The SMS panel did not accept the message')
                                                 ->body('Panel reply: ' . \Illuminate\Support\Str::limit($res['response'], 300))
                                                 ->{$res['ok'] ? 'success' : 'danger'}()
                                                 ->persistent()
