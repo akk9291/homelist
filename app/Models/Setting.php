@@ -10,6 +10,14 @@ class Setting extends Model
 {
     use HasFactory;
 
+    protected $casts = [
+        'sms_enabled' => 'boolean',
+        'sms_api_key' => 'encrypted',
+    ];
+
+    /** Never send gateway credentials to the browser or logs by accident. */
+    protected $hidden = ['sms_api_key'];
+
     protected $fillable = [
         'site_name',
         'site_title',
@@ -31,6 +39,14 @@ class Setting extends Model
         'website_views',
         'visitor_base_total',
         'visitor_base_views',
+        'sms_enabled',
+        'sms_api_url',
+        'sms_username',
+        'sms_api_key',
+        'sms_sender_id',
+        'sms_route',
+        'sms_template_id',
+        'sms_otp_template',
         'mail_host',
         'mail_port',
         'mail_username',

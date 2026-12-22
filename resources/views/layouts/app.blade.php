@@ -501,6 +501,67 @@
         <div class="h-20 sm:h-0" aria-hidden="true"></div>
     @endunless
 
+    {{-- Mobile number OTP field (partials/phone-otp) --}}
+    <script>
+        function phoneOtp(opts) {
+            const norm = v => { let d = (v || '').replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return d; };
+            return {
+                enabled: opts.enabled, verifiedPhone: opts.verifiedPhone || '', verified: false,
+                sent: false, busy: false, wait: 0, code: '', msg: '', ok: false, timer: null,
+                init() {
+                    this.verified = this.enabled ? (this.verifiedPhone !== '' && norm(this.$refs.phone.value) === this.verifiedPhone) : true;
+                    const form = this.$el.closest('form');
+                    if (form && this.enabled) {
+                        // Runs before Livewire's own submit handler, so an unverified number never submits
+                        form.addEventListener('submit', e => {
+                            if (!this.verified) {
+                                e.preventDefault(); e.stopImmediatePropagation();
+                                this.ok = false; this.msg = this.sent ? 'Enter the OTP we sent to verify your number.' : 'Verify your mobile number first: tap "Send OTP".';
+                                (this.sent ? this.$refs.code : this.$refs.phone)?.focus();
+                            }
+                        }, true);
+                    }
+                },
+                onPhoneInput() {
+                    if (!this.enabled) return;
+                    const p = norm(this.$refs.phone.value);
+                    this.verified = this.verifiedPhone !== '' && p === this.verifiedPhone;
+                    if (this.sent && p !== this.sentTo) { this.sent = false; this.code = ''; this.msg = ''; }
+                },
+                async post(url, body) {
+                    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(body) });
+                    let data = {}; try { data = await res.json(); } catch (e) {}
+                    if (res.status === 429) data.message = 'Too many attempts. Please wait a minute and try again.';
+                    if (res.status === 419) data.message = 'This page has expired. Please refresh and try again.';
+                    return { ok: res.ok && data.ok, data };
+                },
+                countdown(s) {
+                    clearInterval(this.timer); this.wait = s || 0;
+                    if (this.wait > 0) this.timer = setInterval(() => { if (--this.wait <= 0) clearInterval(this.timer); }, 1000);
+                },
+                async send() {
+                    const p = norm(this.$refs.phone.value);
+                    if (!/^[6-9]\d{9}$/.test(p)) { this.ok = false; this.msg = 'Enter a valid 10-digit mobile number.'; this.$refs.phone.focus(); return; }
+                    this.busy = true; this.msg = '';
+                    const { ok, data } = await this.post(@js(route('otp.send')), { phone: p });
+                    this.busy = false; this.ok = ok; this.msg = data.message || (ok ? '' : 'Could not send the code. Try again.');
+                    if (data.retry_after) this.countdown(data.retry_after);
+                    if (data.disabled) { this.verified = true; this.verifiedPhone = p; return; }
+                    if (ok) { this.sent = true; this.sentTo = p; this.code = ''; this.$nextTick(() => this.$refs.code?.focus()); }
+                },
+                async verify() {
+                    if (this.busy || this.code.length !== 6) return;
+                    this.busy = true;
+                    const p = norm(this.$refs.phone.value);
+                    const { ok, data } = await this.post(@js(route('otp.verify')), { phone: p, code: this.code });
+                    this.busy = false; this.ok = ok; this.msg = data.message || '';
+                    if (ok) { this.verified = true; this.verifiedPhone = p; this.sent = false; clearInterval(this.timer); this.wait = 0; }
+                    else { this.code = ''; this.$refs.code?.focus(); }
+                },
+            };
+        }
+    </script>
+
     {{-- Language: Google Translate runs only once a visitor picks a language --}}
     <div id="google_translate_element"></div>
     <script>

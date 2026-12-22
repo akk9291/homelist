@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Models\User;
 use App\Models\AgentWallet;
+use App\Services\PhoneOtp;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Auth\Events\Registered;
@@ -13,6 +14,7 @@ class Register extends Component
 {
     public string $name = '';
     public string $email = '';
+    public string $phone = '';
     public string $password = '';
     public string $password_confirmation = '';
     public string $role = 'customer'; // customer, agent
@@ -20,6 +22,7 @@ class Register extends Component
     protected array $rules = [
         'name' => 'required|string|max:255',
         'email' => 'required|email|unique:users,email',
+        'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{10,20}$/'],
         'password' => 'required|min:6|confirmed',
         'role' => 'required|in:customer,agent',
     ];
@@ -31,22 +34,43 @@ class Register extends Component
         }
     }
 
+    protected array $messages = [
+        'phone.required' => 'Enter your mobile number.',
+        'phone.regex' => 'Enter a valid 10-digit mobile number.',
+    ];
+
     public function register()
     {
         $this->validate();
+
+        $phone = PhoneOtp::normalize($this->phone);
+        if (!$phone) {
+            $this->addError('phone', 'Enter a valid 10-digit Indian mobile number.');
+            return;
+        }
+        $otpOn = PhoneOtp::enabled();
+        if ($otpOn && !PhoneOtp::isVerified($phone)) {
+            $this->addError('phone', 'Please verify your mobile number with the OTP first.');
+            return;
+        }
 
         $user = User::create([
             'name' => $this->name,
             'email' => $this->email,
             'password' => Hash::make($this->password),
             'role' => $this->role,
+            'phone' => $phone,
+            'phone_verified_at' => $otpOn ? now() : null,
         ]);
+        if ($otpOn) {
+            PhoneOtp::forget($phone);
+        }
 
         if ($this->role === 'agent') {
             $user->assignRole('Agent');
             // Create Agent Profile
             $user->agent()->create([
-                'phone' => '',
+                'phone' => $phone,
                 'photo' => null,
                 'about' => '',
                 'kyc_status' => 'unverified',

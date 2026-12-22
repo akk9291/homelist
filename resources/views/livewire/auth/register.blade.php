@@ -21,6 +21,8 @@
                 @error('email') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
             </div>
 
+            @include('partials.phone-otp', ['name' => 'phone', 'id' => 'reg-phone', 'label' => 'Mobile number', 'value' => $phone, 'wire' => 'phone', 'error' => $errors->first('phone')])
+
             <div>
                 <label for="role" class="block text-sm font-semibold text-slate-700 mb-1">I am a</label>
                 <select wire:model="role" id="role" class="field cursor-pointer">

@@ -9,6 +9,7 @@ use App\Models\PropertyRequirement;
 use App\Models\PropertySubmission;
 use App\Models\PropertyType;
 use App\Models\Setting;
+use App\Services\PhoneOtp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -67,6 +68,8 @@ class LeadFormController extends Controller
             'consent.accepted' => 'Please agree to be contacted so we can verify your listing.',
         ]);
 
+        $verifiedAt = $this->requireVerifiedPhone($request);
+
         $photos = [];
         foreach ($request->file('photos', []) as $file) {
             $photos[] = $file->store('submissions/' . now()->format('Y/m'), 'public');
@@ -74,13 +77,13 @@ class LeadFormController extends Controller
 
         $submission = PropertySubmission::create(array_merge(
             collect($data)->except(['photos', 'consent'])->all(),
-            ['photos' => $photos ?: null, 'user_id' => auth()->id(), 'ip' => $request->ip()]
+            ['photos' => $photos ?: null, 'user_id' => auth()->id(), 'ip' => $request->ip(), 'phone_verified_at' => $verifiedAt]
         ));
 
         $submission->load('city', 'propertyType');
         $this->notify('New property posted: ' . PropertySubmission::PURPOSES[$submission->purpose] . ' in ' . ($submission->city?->name ?? $submission->locality), [
             'Name' => $submission->name,
-            'Mobile' => $submission->phone,
+            'Mobile' => $submission->phone . ($submission->phone_verified_at ? ' (verified by OTP)' : ''),
             'Email' => $submission->email ?: '-',
             'I am' => PropertySubmission::USER_TYPES[$submission->user_type],
             'Want to' => PropertySubmission::PURPOSES[$submission->purpose],
@@ -133,15 +136,17 @@ class LeadFormController extends Controller
             'consent.accepted' => 'Please agree to be contacted so we can send you matching properties.',
         ]);
 
+        $verifiedAt = $this->requireVerifiedPhone($request);
+
         $req = PropertyRequirement::create(array_merge(
             collect($data)->except('consent')->all(),
-            ['user_id' => auth()->id(), 'ip' => $request->ip()]
+            ['user_id' => auth()->id(), 'ip' => $request->ip(), 'phone_verified_at' => $verifiedAt]
         ));
 
         $req->load('city');
         $this->notify('New requirement: ' . PropertyRequirement::LOOKING_TO[$req->looking_to] . ' ' . PropertyRequirement::KINDS[$req->property_kind] . ' in ' . ($req->city?->name ?? '-'), [
             'Name' => $req->name,
-            'Mobile' => $req->phone,
+            'Mobile' => $req->phone . ($req->phone_verified_at ? ' (verified by OTP)' : ''),
             'Email' => $req->email ?: '-',
             'Looking to' => PropertyRequirement::LOOKING_TO[$req->looking_to],
             'Property' => PropertyRequirement::KINDS[$req->property_kind],
@@ -198,6 +203,24 @@ class LeadFormController extends Controller
         ], url('/admin/property-inquiries'));
 
         return back()->with('success', "Thanks, {$data['name']}! Our team will call you back shortly.");
+    }
+
+    /**
+     * With OTP switched on, the mobile number must have been verified in this session.
+     * Returns the verification time to store, or null when OTP is off.
+     */
+    private function requireVerifiedPhone(Request $request): ?\Illuminate\Support\Carbon
+    {
+        if (!PhoneOtp::enabled()) {
+            return null;
+        }
+        if (!PhoneOtp::isVerified($request->input('phone'))) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'phone' => 'Please verify your mobile number with the OTP before submitting.',
+            ]);
+        }
+        PhoneOtp::forget($request->input('phone'));
+        return now();
     }
 
     private function cities()

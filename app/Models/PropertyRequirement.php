@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class PropertyRequirement extends Model
 {
     protected $fillable = [
-        'name', 'phone', 'email', 'looking_to', 'property_kind', 'city_id', 'locality',
+        'name', 'phone', 'email', 'phone_verified_at', 'looking_to', 'property_kind', 'city_id', 'locality',
         'budget', 'timeline', 'details', 'status', 'admin_notes', 'user_id', 'ip',
     ];
+
+    protected $casts = ['phone_verified_at' => 'datetime'];
 
     public const LOOKING_TO = ['buy' => 'Buy', 'rent' => 'Rent', 'lease' => 'Lease', 'invest' => 'Invest'];
     public const KINDS = [

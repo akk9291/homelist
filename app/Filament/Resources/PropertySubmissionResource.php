@@ -83,7 +83,9 @@ class PropertySubmissionResource extends Resource
                 Tables\Columns\TextColumn::make('name')->searchable()
                     ->description(fn (PropertySubmission $r) => PropertySubmission::USER_TYPES[$r->user_type] ?? $r->user_type),
                 Tables\Columns\TextColumn::make('phone')->label('Mobile')->searchable()->copyable()
-                    ->url(fn ($state) => 'tel:' . preg_replace('/[^0-9+]/', '', $state)),
+                    ->url(fn ($state) => 'tel:' . preg_replace('/[^0-9+]/', '', $state))
+                    ->icon(fn ($record) => $record->phone_verified_at ? 'heroicon-m-check-badge' : null)->iconColor('success')
+                    ->tooltip(fn ($record) => $record->phone_verified_at ? 'Verified by OTP' : 'Not verified'),
                 Tables\Columns\TextColumn::make('purpose')->badge()
                     ->formatStateUsing(fn ($state) => PropertySubmission::PURPOSES[$state] ?? $state)
                     ->color(fn ($state) => $state === 'sell' ? 'success' : 'info'),
@@ -98,6 +100,7 @@ class PropertySubmissionResource extends Resource
                 Tables\Columns\SelectColumn::make('status')->options(PropertySubmission::STATUSES)->selectablePlaceholder(false),
             ])
             ->filters([
+                Tables\Filters\TernaryFilter::make('phone_verified_at')->label('Mobile verified')->nullable(),
                 Tables\Filters\SelectFilter::make('status')->options(PropertySubmission::STATUSES),
                 Tables\Filters\SelectFilter::make('purpose')->options(PropertySubmission::PURPOSES),
                 Tables\Filters\SelectFilter::make('city_id')->label('City')->relationship('city', 'name')->searchable()->preload(),

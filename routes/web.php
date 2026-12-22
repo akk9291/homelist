@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadFormController;
+use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AgentDirectoryController;
@@ -41,6 +42,8 @@ Route::get('/post-your-property/thank-you', [LeadFormController::class, 'thanks'
 Route::get('/post-your-requirement', [LeadFormController::class, 'createRequirement'])->name('leads.requirement');
 Route::post('/post-your-requirement', [LeadFormController::class, 'storeRequirement'])->middleware('throttle:6,1')->name('leads.requirement.store');
 Route::get('/post-your-requirement/thank-you', [LeadFormController::class, 'thanks'])->defaults('kind', 'requirement')->name('leads.requirement.thanks');
+Route::post('/otp/send', [OtpController::class, 'send'])->middleware('throttle:6,1')->name('otp.send');
+Route::post('/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:20,1')->name('otp.verify');
 Route::post('/enquire', [LeadFormController::class, 'storeEnquiry'])->middleware('throttle:10,1')->name('leads.enquiry');
 
 Route::get('/agents', [AgentDirectoryController::class, 'index'])->name('agents.index');

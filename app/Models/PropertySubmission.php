@@ -9,12 +9,13 @@ use Illuminate\Support\Facades\Storage;
 class PropertySubmission extends Model
 {
     protected $fillable = [
-        'name', 'phone', 'email', 'user_type', 'purpose', 'category', 'property_type_id', 'city_id',
+        'name', 'phone', 'email', 'phone_verified_at', 'user_type', 'purpose', 'category', 'property_type_id', 'city_id',
         'locality', 'address', 'expected_price', 'area_sqft', 'bedrooms', 'description', 'photos',
         'status', 'admin_notes', 'property_id', 'user_id', 'ip',
     ];
 
     protected $casts = [
+        'phone_verified_at' => 'datetime',
         'photos' => 'array',
         'expected_price' => 'integer',
         'area_sqft' => 'integer',

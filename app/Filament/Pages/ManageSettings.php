@@ -107,6 +107,61 @@ class ManageSettings extends Page implements HasForms
                                     ->label('LinkedIn URL'),
                             ]),
 
+                        Tabs\Tab::make('SMS / OTP')
+                            ->icon('heroicon-o-device-phone-mobile')
+                            ->schema([
+                                \Filament\Forms\Components\Toggle::make('sms_enabled')
+                                    ->label('Verify mobile numbers by OTP')
+                                    ->helperText('When on, Registration, Post your Property and Post your Requirement ask for a one-time code sent by SMS. It only works once every field below is filled in.'),
+                                \Filament\Forms\Components\Grid::make(2)->schema([
+                                    TextInput::make('sms_username')->label('SMS panel username'),
+                                    TextInput::make('sms_api_key')
+                                        ->label('API key')
+                                        ->password()
+                                        ->revealable()
+                                        ->autocomplete('new-password')
+                                        ->dehydrated(fn ($state) => filled($state))
+                                        ->placeholder(fn () => Setting::current()?->sms_api_key ? 'Saved. Leave empty to keep it' : 'Paste the API key from the SMS panel')
+                                        ->helperText('Stored encrypted. Never shown again after saving.'),
+                                    TextInput::make('sms_sender_id')->label('Sender ID (DLT, 6 letters)')->maxLength(6),
+                                    TextInput::make('sms_route')->label('Route')->helperText('As shown under "Inquire route" in the SMS panel, e.g. TRANS.'),
+                                    TextInput::make('sms_template_id')->label('DLT template ID'),
+                                    TextInput::make('sms_api_url')->label('API address')->url()->placeholder(\App\Services\SmsGateway::DEFAULT_URL),
+                                ]),
+                                Textarea::make('sms_otp_template')
+                                    ->label('OTP message (exactly as approved on DLT)')
+                                    ->rows(2)
+                                    ->helperText('Keep {#var#} where the code goes. Any other difference from the DLT template and the SMS will be blocked.'),
+                                \Filament\Forms\Components\Actions::make([
+                                    \Filament\Forms\Components\Actions\Action::make('testSms')
+                                        ->label('Send test SMS')
+                                        ->icon('heroicon-o-paper-airplane')
+                                        ->form([
+                                            TextInput::make('mobile')->label('Send a test OTP to')->tel()->required()->placeholder('98XXX XXXXX'),
+                                        ])
+                                        ->modalDescription('Save your settings first. This sends one OTP SMS using the saved settings and shows the panel\'s reply.')
+                                        ->action(function (array $data) {
+                                            $phone = \App\Services\PhoneOtp::normalize($data['mobile']);
+                                            $s = Setting::current();
+                                            if (!$phone) {
+                                                Notification::make()->title('Enter a valid 10-digit mobile number')->danger()->send();
+                                                return;
+                                            }
+                                            if (!\App\Services\SmsGateway::configured($s)) {
+                                                Notification::make()->title('Fill in and save every SMS field first')->warning()->send();
+                                                return;
+                                            }
+                                            $res = app(\App\Services\SmsGateway::class)->send($phone, \App\Services\SmsGateway::otpMessage((string) random_int(100000, 999999), $s), $s);
+                                            Notification::make()
+                                                ->title($res['ok'] ? 'Test SMS sent' : 'The SMS panel did not accept the message')
+                                                ->body('Panel reply: ' . \Illuminate\Support\Str::limit($res['response'], 300))
+                                                ->{$res['ok'] ? 'success' : 'danger'}()
+                                                ->persistent()
+                                                ->send();
+                                        }),
+                                ]),
+                            ]),
+
                         Tabs\Tab::make('Visitor Counter')
                             ->icon('heroicon-o-chart-bar')
                             ->schema([

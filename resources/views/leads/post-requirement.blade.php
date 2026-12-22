@@ -131,21 +131,19 @@
 
                 <fieldset class="space-y-5 pt-8 border-t border-mist">
                     <legend class="font-display text-xl font-bold text-neem">Your details</legend>
-                    <div class="grid sm:grid-cols-3 gap-5">
+                    <div class="grid sm:grid-cols-2 gap-5">
                         <div>
                             <label for="pr-name" class="field-label">Full name <span class="text-red-600">*</span></label>
                             <input id="pr-name" type="text" name="name" value="{{ old('name', auth()->user()?->name) }}" required maxlength="100" autocomplete="name" class="field @error('name') !border-red-400 @enderror">
                             @error('name')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="pr-phone" class="field-label">Mobile number <span class="text-red-600">*</span></label>
-                            <input id="pr-phone" type="tel" name="phone" value="{{ old('phone', auth()->user()?->phone) }}" required inputmode="tel" autocomplete="tel" placeholder="98XXX XXXXX" class="field tabular @error('phone') !border-red-400 @enderror">
-                            @error('phone')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
                             <label for="pr-email" class="field-label">Email <span class="font-normal text-[#667189]">(optional)</span></label>
                             <input id="pr-email" type="email" name="email" value="{{ old('email', auth()->user()?->email) }}" autocomplete="email" class="field @error('email') !border-red-400 @enderror">
                             @error('email')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            @include('partials.phone-otp', ['name' => 'phone', 'id' => 'pr-phone', 'label' => 'Mobile number', 'value' => old('phone', auth()->user()?->phone), 'error' => $errors->first('phone')])
                         </div>
                     </div>
                 </fieldset>

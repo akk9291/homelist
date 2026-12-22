@@ -73,7 +73,9 @@ class PropertyRequirementResource extends Resource
                     ->tooltip(fn ($record) => $record->created_at->timezone('Asia/Kolkata')->format('d M Y, h:i A')),
                 Tables\Columns\TextColumn::make('name')->searchable(),
                 Tables\Columns\TextColumn::make('phone')->label('Mobile')->searchable()->copyable()
-                    ->url(fn ($state) => 'tel:' . preg_replace('/[^0-9+]/', '', $state)),
+                    ->url(fn ($state) => 'tel:' . preg_replace('/[^0-9+]/', '', $state))
+                    ->icon(fn ($record) => $record->phone_verified_at ? 'heroicon-m-check-badge' : null)->iconColor('success')
+                    ->tooltip(fn ($record) => $record->phone_verified_at ? 'Verified by OTP' : 'Not verified'),
                 Tables\Columns\TextColumn::make('looking_to')->label('Wants to')->badge()
                     ->formatStateUsing(fn ($state) => PropertyRequirement::LOOKING_TO[$state] ?? $state)
                     ->color(fn ($state) => in_array($state, ['buy', 'invest']) ? 'success' : 'info'),
@@ -86,6 +88,7 @@ class PropertyRequirementResource extends Resource
                 Tables\Columns\SelectColumn::make('status')->options(PropertyRequirement::STATUSES)->selectablePlaceholder(false),
             ])
             ->filters([
+                Tables\Filters\TernaryFilter::make('phone_verified_at')->label('Mobile verified')->nullable(),
                 Tables\Filters\SelectFilter::make('status')->options(PropertyRequirement::STATUSES),
                 Tables\Filters\SelectFilter::make('looking_to')->label('Wants to')->options(PropertyRequirement::LOOKING_TO),
                 Tables\Filters\SelectFilter::make('city_id')->label('City')->relationship('city', 'name')->searchable()->preload(),
