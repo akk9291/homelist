@@ -37,4 +37,9 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URL', '/auth/google/callback'),
     ],
 
+    // The old WordPress site, on the same hosting account (used by "Sync from WordPress")
+    'wordpress' => [
+        'root' => env('WORDPRESS_ROOT', '/home/u304681940/domains/homelist.co.in/public_html'),
+    ],
+
 ];

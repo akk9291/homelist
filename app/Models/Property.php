@@ -57,9 +57,12 @@ class Property extends Model implements HasMedia
     ];
 
     // Spatie Media Library conversions
+    /** Set while importing from WordPress: keep the original photos only, without thumbnails. */
+    public static bool $skipMediaConversions = false;
+
     public function registerMediaConversions(Media $media = null): void
     {
-        if (app()->runningInConsole() && str_contains(implode(' ', $_SERVER['argv'] ?? []), 'import:')) {
+        if (static::$skipMediaConversions || (app()->runningInConsole() && str_contains(implode(' ', $_SERVER['argv'] ?? []), 'import:'))) {
             return;
         }
 
@@ -224,6 +227,11 @@ class Property extends Model implements HasMedia
 
         if (!$url && $this->featured_image) {
             $url = static::publicUrl($this->featured_image);
+        }
+
+        // WordPress properties with gallery photos but no main photo
+        if (!$url) {
+            $url = $this->getFirstMediaUrl('gallery', $conversion) ?: $this->getFirstMediaUrl('gallery');
         }
 
         // Fall back to the first gallery photo uploaded from the agent dashboard
