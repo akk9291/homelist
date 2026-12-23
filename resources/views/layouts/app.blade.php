@@ -3,12 +3,13 @@
     $compareCount = count(session('compare_list', []));
     $navLinks = [
         ['label' => 'Buy & rent', 'route' => 'properties.index', 'active' => request()->routeIs('properties.*')],
-        ['label' => 'Compare', 'route' => 'compare', 'active' => request()->routeIs('compare'), 'badge' => $compareCount],
+        ['label' => 'Builders & projects', 'route' => 'builders.index', 'active' => request()->routeIs('builders.*', 'projects.*')],
+        ['label' => 'Compare', 'route' => 'compare', 'active' => request()->routeIs('compare'), 'badge' => $compareCount, 'xlOnly' => true],
         ['label' => 'Agents & reviews', 'route' => 'agents.index', 'active' => request()->routeIs('agents.*')],
-        ['label' => 'EMI calculator', 'route' => 'pages.emi', 'active' => request()->routeIs('pages.emi')],
+        ['label' => 'EMI calculator', 'route' => 'pages.emi', 'active' => request()->routeIs('pages.emi'), 'xlOnly' => true],
         ['label' => 'About', 'route' => 'pages.about', 'active' => request()->routeIs('pages.about')],
         ['label' => 'Blog', 'route' => 'pages.blog', 'active' => request()->routeIs('pages.blog*'), 'mobileOnly' => true],
-        ['label' => 'Contact', 'route' => 'pages.contact', 'active' => request()->routeIs('pages.contact')],
+        ['label' => 'Contact', 'route' => 'pages.contact', 'active' => request()->routeIs('pages.contact'), 'xlOnly' => true],
     ];
 @endphp
 <!DOCTYPE html>
@@ -196,7 +197,7 @@
                 @foreach($navLinks as $link)
                     @continue(!empty($link['mobileOnly']))
                     <a href="{{ route($link['route']) }}"
-                       class="whitespace-nowrap px-2.5 py-2 rounded-lg transition-colors {{ $link['active'] ? 'text-neem bg-primary-50' : 'text-[#3A4459] hover:text-neem hover:bg-paper' }}"
+                       class="{{ !empty($link['xlOnly']) ? 'hidden xl:inline-block' : '' }} whitespace-nowrap px-2.5 py-2 rounded-lg transition-colors {{ $link['active'] ? 'text-neem bg-primary-50' : 'text-[#3A4459] hover:text-neem hover:bg-paper' }}"
                        @if($link['active']) aria-current="page" @endif>
                         {{ $link['label'] }}
                         @if(!empty($link['badge']))
@@ -236,6 +237,15 @@
                             <span>
                                 <span class="block font-semibold text-neem">Post your requirement</span>
                                 <span class="block text-sm text-[#667189] font-normal">Tell us what you want to buy or rent</span>
+                            </span>
+                        </a>
+                        <a href="{{ route('builders.register') }}" class="flex gap-3 rounded-xl p-3 hover:bg-paper">
+                            <span class="shrink-0 w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 9h.01M15 9h.01M9 13h.01M15 13h.01"/></svg>
+                            </span>
+                            <span>
+                                <span class="block font-semibold text-neem">Register as a builder</span>
+                                <span class="block text-sm text-[#667189] font-normal">Get a page for your company and projects</span>
                             </span>
                         </a>
                     </div>
@@ -345,6 +355,7 @@
                     <li><a href="{{ route('leads.property') }}" class="hover:text-white">Post your property</a></li>
                     <li><a href="{{ route('leads.requirement') }}" class="hover:text-white">Post your requirement</a></li>
                     <li><a href="{{ route('compare') }}" class="hover:text-white">Compare</a></li>
+                    <li><a href="{{ route('builders.index') }}" class="hover:text-white">Builders &amp; projects</a></li>
                     <li><a href="{{ route('agents.index') }}" class="hover:text-white">Agents &amp; reviews</a></li>
                     <li><a href="{{ route('pages.emi') }}" class="hover:text-white">EMI calculator</a></li>
                     <li><a href="{{ route('pages.about') }}" class="hover:text-white">About us</a></li>
@@ -431,6 +442,7 @@
     {{-- Call / WhatsApp / Enquire bar (every page). Pages can pass a property via @section('enquiry_property', id). --}}
     @php
         $enqPropertyId = trim($__env->yieldContent('enquiry_property'));
+        $enqProjectId = trim($__env->yieldContent('enquiry_project'));
         $enqPropertyTitle = html_entity_decode(trim($__env->yieldContent('enquiry_property_title')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $waText = $enqPropertyTitle
             ? "Hi, I'm interested in \"{$enqPropertyTitle}\" on {$siteName}: " . url()->current()
@@ -469,6 +481,7 @@
                     @csrf
                     <div class="hidden" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
                     @if($enqPropertyId)<input type="hidden" name="property_id" value="{{ $enqPropertyId }}">@endif
+                    @if($enqProjectId)<input type="hidden" name="project_id" value="{{ $enqProjectId }}">@endif
                     <input type="hidden" name="page" value="{{ url()->current() }}">
                     <div class="flex items-start justify-between gap-4">
                         <div>

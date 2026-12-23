@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\BuilderController;
 use App\Http\Controllers\LeadFormController;
 use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PropertyController;
@@ -45,6 +46,16 @@ Route::get('/post-your-requirement/thank-you', [LeadFormController::class, 'than
 Route::post('/otp/send', [OtpController::class, 'send'])->middleware('throttle:6,1')->name('otp.send');
 Route::post('/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:20,1')->name('otp.verify');
 Route::post('/enquire', [LeadFormController::class, 'storeEnquiry'])->middleware('throttle:10,1')->name('leads.enquiry');
+
+// Builders & projects
+Route::get('/builders', [BuilderController::class, 'index'])->name('builders.index');
+Route::get('/builders/register', [BuilderController::class, 'create'])->name('builders.register');
+Route::post('/builders/register', [BuilderController::class, 'store'])->middleware('throttle:5,1')->name('builders.register.store');
+Route::get('/builders/register/thank-you', [BuilderController::class, 'thanks'])->name('builders.register.thanks');
+Route::get('/builders/{slug}', [BuilderController::class, 'show'])->name('builders.show');
+Route::get('/projects', fn () => redirect()->route('builders.index', [], 301));
+Route::get('/projects/{slug}', [BuilderController::class, 'project'])->name('projects.show');
+Route::get('/builders-projects-in-indore-jaipur', fn () => redirect()->route('builders.index', [], 301));
 
 Route::get('/agents', [AgentDirectoryController::class, 'index'])->name('agents.index');
 Route::post('/testimonials', [AgentDirectoryController::class, 'storeTestimonial'])->middleware('throttle:5,1')->name('testimonials.store');

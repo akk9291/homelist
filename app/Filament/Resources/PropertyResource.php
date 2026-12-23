@@ -86,6 +86,14 @@ class PropertyResource extends Resource
                                             ->default(true)
                                             ->inline(false),
                                     ]),
+
+                                Forms\Components\Select::make('builder_project_id')
+                                    ->label('Builder project')
+                                    ->relationship('builderProject', 'name', fn ($query) => $query->with('builder')->orderBy('name'))
+                                    ->getOptionLabelFromRecordUsing(fn (\App\Models\BuilderProject $record) => $record->name . ' — ' . ($record->builder?->name ?? ''))
+                                    ->searchable(['name'])
+                                    ->preload()
+                                    ->helperText('Optional. Link this unit to a builder project, and it shows on that project\'s page.'),
                             ]),
 
                         // Tab 2: Location

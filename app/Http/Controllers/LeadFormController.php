@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class LeadFormController extends Controller
 {
-    private const PHONE_RULE = ['required', 'string', 'min:10', 'max:20', 'regex:/^[0-9+\-\s()]{10,20}$/'];
+    public const PHONE_RULE = ['required', 'string', 'min:10', 'max:20', 'regex:/^[0-9+\-\s()]{10,20}$/'];
 
     public function createProperty()
     {
@@ -179,6 +179,7 @@ class LeadFormController extends Controller
             'phone' => self::PHONE_RULE,
             'message' => 'nullable|string|max:1000',
             'property_id' => 'nullable|integer|exists:properties,id',
+            'project_id' => 'nullable|integer|exists:builder_projects,id',
             'page' => 'nullable|string|max:255',
         ], ['phone.regex' => 'Enter a valid mobile number.', 'phone.min' => 'Enter a valid 10-digit mobile number.']);
 
@@ -192,21 +193,24 @@ class LeadFormController extends Controller
         }
 
         $property = !empty($data['property_id']) ? Property::find($data['property_id']) : null;
+        $project = !$property && !empty($data['project_id']) ? \App\Models\BuilderProject::with('builder')->find($data['project_id']) : null;
 
         PropertyInquiry::create([
             'property_id' => $property?->id,
+            'builder_project_id' => $project?->id ?? $property?->builder_project_id,
             'agent_id' => $property?->agent_id,
-            'subject' => $property ? 'Quick enquiry' : 'Quick enquiry (website)',
+            'subject' => $property ? 'Quick enquiry' : ($project ? 'Project: ' . $project->name . ' (' . $project->builder?->name . ')' : 'Quick enquiry (website)'),
             'name' => $data['name'],
             'email' => null,
             'phone' => $data['phone'],
             'message' => trim(($data['message'] ?? '') . (empty($data['page']) ? '' : "\n\nSent from: " . $data['page'])) ?: 'Please call me back.',
         ]);
 
-        $this->notify('Quick enquiry' . ($property ? ': ' . $property->title : ''), [
+        $this->notify('Quick enquiry' . ($property ? ': ' . $property->title : ($project ? ': ' . $project->name : '')), [
             'Name' => $data['name'],
             'Mobile' => $data['phone'],
             'Property' => $property ? $property->title . ' (' . route('properties.show', $property->slug) . ')' : '-',
+            'Project' => $project ? $project->name . ' by ' . $project->builder?->name . ' (' . route('projects.show', $project->slug) . ')' : '-',
             'Message' => $data['message'] ?? '-',
             'Page' => $data['page'] ?? '-',
         ], url('/admin/property-inquiries'));
@@ -245,7 +249,7 @@ class LeadFormController extends Controller
         });
     }
 
-    private function notify(string $subject, array $rows, string $adminUrl): void
+    public function notify(string $subject, array $rows, string $adminUrl): void
     {
         try {
             $to = Setting::current()?->contact_email;

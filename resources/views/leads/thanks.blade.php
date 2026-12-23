@@ -2,10 +2,11 @@
 
 @php
     $isProperty = $kind === 'property';
+    $isBuilder = $kind === 'builder';
     $name = session('lead_name');
 @endphp
 
-@section('title', ($isProperty ? 'Property received' : 'Requirement received') . ' - ' . ($settings->site_name ?? 'Homelist'))
+@section('title', ($isBuilder ? 'Registration received' : ($isProperty ? 'Property received' : 'Requirement received')) . ' - ' . ($settings->site_name ?? 'Homelist'))
 @section('robots', 'noindex, follow')
 
 @section('content')
@@ -15,7 +16,9 @@
     </div>
     <h1 class="mt-6 font-display text-4xl font-bold text-neem">{{ $name ? 'Thank you, ' . $name . '!' : 'Thank you!' }}</h1>
     <p class="mt-4 text-lg text-[#667189] leading-relaxed">
-        @if($isProperty)
+        @if($isBuilder)
+            We've received your company details. Our team will call you to verify them, usually within one working day. Once approved, your builder page and projects go live on Homelist.
+        @elseif($isProperty)
             We've received your property. Our team will call you to verify the details, usually within one working day, and then put it live.
         @else
             We've received your requirement. Our property experts will call you with matching options, usually within one working day.
@@ -25,8 +28,14 @@
         <p class="mt-3 text-[#667189]">Need it sooner? Call <a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->contact_phone) }}" class="font-semibold text-neem hover:underline tabular">{{ $settings->contact_phone }}</a></p>
     @endif
     <div class="mt-10 flex flex-wrap justify-center gap-3">
+        @if($isBuilder)
+            <a href="{{ route('builders.index') }}" class="btn-primary">See builders &amp; projects</a>
+            <a href="{{ route('home') }}" class="btn-ghost">Back to home</a>
+        @else
         <a href="{{ route('properties.index') }}" class="btn-primary">Browse properties</a>
-        @if($isProperty)
+        @endif
+        @if($isBuilder)
+        @elseif($isProperty)
             <a href="{{ route('leads.property') }}" class="btn-ghost">Post another property</a>
         @else
             <a href="{{ route('leads.requirement') }}" class="btn-ghost">Post another requirement</a>

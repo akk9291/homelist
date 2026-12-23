@@ -26,6 +26,12 @@ class PropertyInquiryResource extends Resource
                     ->relationship('property', 'title')
                     ->disabled(),
 
+                Forms\Components\Select::make('builder_project_id')
+                    ->label('Builder project')
+                    ->relationship('builderProject', 'name')
+                    ->visible(fn (?PropertyInquiry $record) => filled($record?->builder_project_id))
+                    ->disabled(),
+
                 Forms\Components\TextInput::make('name')
                     ->disabled(),
 

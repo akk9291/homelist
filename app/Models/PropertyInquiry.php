@@ -11,6 +11,7 @@ class PropertyInquiry extends Model
 
     protected $fillable = [
         'property_id',
+        'builder_project_id',
         'agent_id',
         'subject',
         'name',
@@ -18,6 +19,11 @@ class PropertyInquiry extends Model
         'phone',
         'message',
     ];
+
+    public function builderProject()
+    {
+        return $this->belongsTo(BuilderProject::class);
+    }
 
     public function property()
     {

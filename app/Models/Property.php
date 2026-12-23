@@ -17,6 +17,7 @@ class Property extends Model implements HasMedia
     protected $fillable = [
         'wp_property_id',
         'agent_id',
+        'builder_project_id',
         'city_id',
         'state_id',
         'property_type_id',
@@ -110,6 +111,11 @@ class Property extends Model implements HasMedia
     public function agent()
     {
         return $this->belongsTo(User::class, 'agent_id');
+    }
+
+    public function builderProject()
+    {
+        return $this->belongsTo(BuilderProject::class);
     }
 
     public function city()

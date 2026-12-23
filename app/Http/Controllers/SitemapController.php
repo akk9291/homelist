@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * XML sitemaps for Google / Bing, split so no file passes the 50,000 URL limit:
  *   /sitemap.xml                 index
- *   /sitemap-pages.xml           home, about, contact, blog, privacy...
+ *   /sitemap-pages.xml           home, about, contact, blog, privacy..., builders and their projects
  *   /sitemap-locations.xml       every city / type / status landing page that has listings
  *   /sitemap-properties-1.xml    properties, 1,000 per file, with photos
  *   /sitemap-blog.xml            blog posts
@@ -51,7 +51,7 @@ class SitemapController extends Controller
 
     public function pages()
     {
-        $xml = Cache::remember('sitemap_pages_v3', self::TTL, function () {
+        $xml = Cache::remember('sitemap_pages_v4', self::TTL, function () {
             $urls = [
                 ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
                 ['loc' => route('properties.index'), 'priority' => '0.9', 'changefreq' => 'daily'],
@@ -65,6 +65,16 @@ class SitemapController extends Controller
                 ['loc' => route('pages.privacy'), 'priority' => '0.2', 'changefreq' => 'yearly'],
                 ['loc' => route('pages.terms'), 'priority' => '0.2', 'changefreq' => 'yearly'],
             ];
+            if (Schema::hasTable('builders')) {
+                $urls[] = ['loc' => route('builders.index'), 'priority' => '0.8', 'changefreq' => 'weekly'];
+                $urls[] = ['loc' => route('builders.register'), 'priority' => '0.5', 'changefreq' => 'monthly'];
+                foreach (\App\Models\Builder::live()->get(['slug', 'updated_at']) as $b) {
+                    $urls[] = ['loc' => route('builders.show', $b->slug), 'lastmod' => $b->updated_at?->toAtomString(), 'priority' => '0.7', 'changefreq' => 'weekly'];
+                }
+                foreach (\App\Models\BuilderProject::live()->get(['slug', 'updated_at']) as $p) {
+                    $urls[] = ['loc' => route('projects.show', $p->slug), 'lastmod' => $p->updated_at?->toAtomString(), 'priority' => '0.7', 'changefreq' => 'weekly'];
+                }
+            }
             return $this->urlset($urls);
         });
 
