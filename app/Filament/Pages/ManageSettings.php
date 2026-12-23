@@ -173,6 +173,71 @@ class ManageSettings extends Page implements HasForms
                                 ]),
                             ]),
 
+                        Tabs\Tab::make('Payments')
+                            ->icon('heroicon-o-credit-card')
+                            ->schema([
+                                \Filament\Forms\Components\Section::make('Razorpay')
+                                    ->description('Online payment for subscription plans (UPI, cards, netbanking, wallets). Get the keys from the Razorpay Dashboard → Account & Settings → API Keys. Use test keys (rzp_test_…) first, then live keys (rzp_live_…).')
+                                    ->schema([
+                                        \Filament\Forms\Components\Toggle::make('razorpay_enabled')
+                                            ->label('Accept online payments with Razorpay')
+                                            ->helperText('Works once the key ID and key secret are saved.'),
+                                        \Filament\Forms\Components\Grid::make(2)->schema([
+                                            TextInput::make('razorpay_key_id')
+                                                ->label('Key ID')
+                                                ->placeholder('rzp_test_… or rzp_live_…')
+                                                ->regex('/^rzp_(test|live)_[A-Za-z0-9]+$/')
+                                                ->validationMessages(['regex' => 'A Razorpay key ID starts with rzp_test_ or rzp_live_.'])
+                                                ->helperText(fn ($state) => str_starts_with((string) $state, 'rzp_test_') ? 'Test mode: no real money is charged.' : (str_starts_with((string) $state, 'rzp_live_') ? 'Live mode: real payments.' : null)),
+                                            TextInput::make('razorpay_key_secret')
+                                                ->label('Key secret')
+                                                ->password()->revealable()->autocomplete('new-password')
+                                                ->dehydrated(fn ($state) => filled($state))
+                                                ->placeholder(fn () => Setting::current()?->razorpay_key_secret ? 'Saved. Leave empty to keep it' : 'Paste the key secret')
+                                                ->helperText('Stored encrypted. Never shown again after saving.'),
+                                            TextInput::make('razorpay_webhook_secret')
+                                                ->label('Webhook secret')
+                                                ->password()->revealable()->autocomplete('new-password')
+                                                ->dehydrated(fn ($state) => filled($state))
+                                                ->placeholder(fn () => Setting::current()?->razorpay_webhook_secret ? 'Saved. Leave empty to keep it' : 'The secret you type when creating the webhook')
+                                                ->helperText('Recommended: confirms payments even if the buyer closes the page early.'),
+                                            \Filament\Forms\Components\Placeholder::make('razorpay_webhook_url')
+                                                ->label('Webhook URL (paste in Razorpay → Webhooks)')
+                                                ->content(fn () => new \Illuminate\Support\HtmlString('<code class="text-sm break-all">' . e(route('payments.razorpay.webhook')) . '</code><br><span class="text-xs text-gray-500">Events: payment.captured, payment.failed, order.paid</span>')),
+                                        ]),
+                                        \Filament\Forms\Components\Actions::make([
+                                            \Filament\Forms\Components\Actions\Action::make('testRazorpay')
+                                                ->label('Test connection')
+                                                ->icon('heroicon-o-signal')
+                                                ->action(function (\Filament\Forms\Get $get) {
+                                                    $saved = Setting::current();
+                                                    $id = trim((string) ($get('razorpay_key_id') ?: $saved?->razorpay_key_id));
+                                                    $secret = trim((string) ($get('razorpay_key_secret') ?: $saved?->razorpay_key_secret));
+                                                    if (!$id || !$secret) {
+                                                        Notification::make()->title('Enter the key ID and key secret first')->warning()->send();
+                                                        return;
+                                                    }
+                                                    $res = (new \App\Services\Razorpay($id, $secret))->testConnection();
+                                                    Notification::make()
+                                                        ->title($res === true ? 'Connected to Razorpay (' . (str_starts_with($id, 'rzp_live_') ? 'live' : 'test') . ' mode). Now press Save.' : 'Razorpay did not accept these keys')
+                                                        ->body($res === true ? null : $res)
+                                                        ->{$res === true ? 'success' : 'danger'}()
+                                                        ->persistent()->send();
+                                                }),
+                                        ]),
+                                    ]),
+                                \Filament\Forms\Components\Section::make('Bank transfer')
+                                    ->description('Buyers transfer the amount and enter the UTR; you approve it under Payments, which starts their plan.')
+                                    ->schema([
+                                        \Filament\Forms\Components\Toggle::make('bank_transfer_enabled')->label('Offer bank transfer'),
+                                        Textarea::make('bank_details')
+                                            ->label('Bank account details shown to buyers')
+                                            ->rows(5)
+                                            ->placeholder("Account name: …\nBank: …\nAccount number: …\nIFSC: …\nUPI ID: …")
+                                            ->helperText('Shown on the checkout page exactly as typed. Bank transfer stays hidden while this is empty.'),
+                                    ]),
+                            ]),
+
                         Tabs\Tab::make('Visitor Counter')
                             ->icon('heroicon-o-chart-bar')
                             ->schema([

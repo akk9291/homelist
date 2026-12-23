@@ -13,10 +13,14 @@ class Setting extends Model
     protected $casts = [
         'sms_enabled' => 'boolean',
         'sms_api_key' => 'encrypted',
+        'razorpay_enabled' => 'boolean',
+        'razorpay_key_secret' => 'encrypted',
+        'razorpay_webhook_secret' => 'encrypted',
+        'bank_transfer_enabled' => 'boolean',
     ];
 
     /** Never send gateway credentials to the browser or logs by accident. */
-    protected $hidden = ['sms_api_key'];
+    protected $hidden = ['sms_api_key', 'razorpay_key_secret', 'razorpay_webhook_secret'];
 
     protected $fillable = [
         'site_name',
@@ -47,6 +51,12 @@ class Setting extends Model
         'sms_route',
         'sms_template_id',
         'sms_otp_template',
+        'razorpay_enabled',
+        'razorpay_key_id',
+        'razorpay_key_secret',
+        'razorpay_webhook_secret',
+        'bank_transfer_enabled',
+        'bank_details',
         'mail_host',
         'mail_port',
         'mail_username',

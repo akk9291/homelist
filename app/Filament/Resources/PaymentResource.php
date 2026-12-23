@@ -97,8 +97,12 @@ class PaymentResource extends Resource
                         default => 'gray',
                     })
                     ->sortable(),
+                Tables\Columns\TextColumn::make('transaction_id')->label('Payment / UTR ID')->searchable()->toggleable()->placeholder('—'),
+                Tables\Columns\TextColumn::make('gateway_order_id')->label('Razorpay order')->searchable()->toggleable(isToggledHiddenByDefault: true)->placeholder('—'),
+                Tables\Columns\TextColumn::make('paid_at')->dateTime('d M Y, h:i A')->sortable()->toggleable()->placeholder('—'),
                 Tables\Columns\TextColumn::make('created_at')->dateTime()->sortable(),
             ])
+            ->defaultSort('created_at', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('payment_status')
                     ->options([
@@ -110,33 +114,37 @@ class PaymentResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-                // Custom Action to Approve Bank/Offline Transfer
+                // Bank transfer / offline: an admin checks the money arrived, then approves
                 Tables\Actions\Action::make('approve')
-                    ->label('Approve UTR')
+                    ->label('Approve payment')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn (Payment $record) => $record->payment_status === 'pending')
+                    ->visible(fn (Payment $record) => $record->payment_status === 'pending' && in_array($record->payment_gateway, ['bank_transfer', 'offline'], true))
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (Payment $record) => 'Only approve after you see ₹' . number_format((float) $record->total_amount, 2) . ($record->utr_number ? ' with UTR ' . $record->utr_number : '') . ' in your bank account. The buyer\'s plan starts now.')
                     ->action(function (Payment $record) {
-                        $record->update([
-                            'payment_status' => 'completed',
-                            'manual_approved_by' => auth()->id(),
-                            'manual_approved_at' => now(),
-                        ]);
-
-                        // Grant Subscription automatically
-                        UserSubscription::create([
-                            'user_id' => $record->user_id,
-                            'subscription_plan_id' => $record->subscription_plan_id,
-                            'starts_at' => now(),
-                            'ends_at' => $record->subscriptionPlan->billing_period === 'lifetime'
-                                ? null
-                                : ($record->subscriptionPlan->billing_period === 'yearly'
-                                    ? now()->addYear()
-                                    : ($record->subscriptionPlan->billing_period === 'quarterly'
-                                        ? now()->addMonths(3)
-                                        : now()->addMonth())),
-                            'status' => 'active',
-                        ]);
+                        app(\App\Services\PaymentService::class)->markPaid($record, $record->utr_number, auth()->id());
+                        \Filament\Notifications\Notification::make()->title('Payment approved and plan activated')->success()->send();
+                    }),
+                // Razorpay: ask Razorpay whether a pending order was paid (if the buyer closed the page early)
+                Tables\Actions\Action::make('checkRazorpay')
+                    ->label('Check with Razorpay')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('gray')
+                    ->visible(fn (Payment $record) => $record->payment_gateway === 'razorpay' && $record->payment_status !== 'completed' && $record->gateway_order_id)
+                    ->action(function (Payment $record) {
+                        try {
+                            $paid = collect((new \App\Services\Razorpay())->orderPayments($record->gateway_order_id))
+                                ->first(fn ($p) => in_array($p['status'] ?? '', ['captured', 'authorized'], true));
+                            if (!$paid) {
+                                \Filament\Notifications\Notification::make()->title('Razorpay has no successful payment for this order')->warning()->send();
+                                return;
+                            }
+                            app(\App\Services\PaymentService::class)->confirmRazorpay($record->gateway_order_id, $paid['id']);
+                            \Filament\Notifications\Notification::make()->title('Paid on Razorpay: payment completed and plan activated')->success()->send();
+                        } catch (\Throwable $e) {
+                            \Filament\Notifications\Notification::make()->title('Could not check')->body($e->getMessage())->danger()->send();
+                        }
                     }),
             ])
             ->bulkActions([

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\BuilderController;
+use App\Http\Controllers\RazorpayController;
 use App\Http\Controllers\LeadFormController;
 use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PropertyController;
@@ -46,6 +47,9 @@ Route::get('/post-your-requirement/thank-you', [LeadFormController::class, 'than
 Route::post('/otp/send', [OtpController::class, 'send'])->middleware('throttle:6,1')->name('otp.send');
 Route::post('/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:20,1')->name('otp.verify');
 Route::post('/enquire', [LeadFormController::class, 'storeEnquiry'])->middleware('throttle:10,1')->name('leads.enquiry');
+
+// Razorpay webhook (no login, no CSRF: checked by signature)
+Route::post('/payments/razorpay/webhook', [RazorpayController::class, 'webhook'])->middleware('throttle:120,1')->name('payments.razorpay.webhook');
 
 // Builders & projects
 Route::get('/builders', [BuilderController::class, 'index'])->name('builders.index');
@@ -115,6 +119,8 @@ Route::middleware('auth')->group(function () {
     })->name('dashboard');
 
     Route::get('/checkout', Checkout::class)->name('subscription.checkout');
+    Route::post('/payments/razorpay/verify', [RazorpayController::class, 'verify'])->middleware('throttle:20,1')->name('payments.razorpay.verify');
+    Route::post('/payments/razorpay/failed', [RazorpayController::class, 'failed'])->middleware('throttle:20,1')->name('payments.razorpay.failed');
     
     Route::get('/logout', function () {
         auth()->logout();

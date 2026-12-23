@@ -2,105 +2,90 @@
 
 namespace App\Livewire\Subscription;
 
+use App\Models\Setting;
 use App\Models\SubscriptionPlan;
-use App\Models\Payment;
-use App\Models\UserSubscription;
 use App\Services\PaymentService;
+use App\Services\Razorpay;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
+/** Buy a subscription plan: Razorpay (cards, UPI, netbanking, wallets) or bank transfer checked by admin. */
 class Checkout extends Component
 {
     public $plans = [];
     public ?int $selectedPlanId = null;
-    public string $gateway = 'razorpay'; // razorpay, phonepe, bank_transfer, offline
+    public string $gateway = 'razorpay'; // razorpay, bank_transfer
     public string $utrNumber = '';
     public string $notes = '';
 
     public function mount()
     {
-        $this->plans = SubscriptionPlan::where('is_active', true)->get();
-        if ($this->plans->isNotEmpty()) {
-            $this->selectedPlanId = $this->plans->first()->id;
-        }
+        $this->plans = SubscriptionPlan::where('is_active', true)->where('price', '>', 0)->orderBy('price')->get();
+        $this->selectedPlanId = $this->plans->first()?->id;
+        $this->gateway = $this->gateways()[0] ?? 'razorpay';
     }
 
-    public function processCheckout(PaymentService $paymentService)
+    /** Payment methods that are set up in Site Settings. */
+    public function gateways(): array
+    {
+        return array_values(array_filter([
+            Razorpay::enabled() ? 'razorpay' : null,
+            PaymentService::bankTransferEnabled() ? 'bank_transfer' : null,
+        ]));
+    }
+
+    public function processCheckout(PaymentService $payments)
     {
         $user = Auth::user();
         if (!$user) {
-            return redirect()->route('login')->with('error', 'Please log in to purchase a subscription.');
+            return redirect()->route('login')->with('error', 'Please log in to buy a plan.');
         }
 
-        $plan = SubscriptionPlan::find($this->selectedPlanId);
-        if (!$plan) {
-            session()->flash('error', 'Selected plan is invalid.');
+        $plan = SubscriptionPlan::where('is_active', true)->find($this->selectedPlanId);
+        if (!$plan || (float) $plan->price <= 0) {
+            $this->addError('selectedPlanId', 'Choose a plan.');
+            return;
+        }
+        if (!in_array($this->gateway, $this->gateways(), true)) {
+            $this->addError('gateway', 'This payment method is not available right now.');
             return;
         }
 
-        $amount = $plan->price;
-        $gst = $amount * 0.18; // 18% GST
-        $total = $amount + $gst;
-
         if ($this->gateway === 'bank_transfer') {
             $this->validate([
-                'utrNumber' => 'required|string|unique:payments,utr_number',
-                'notes' => 'nullable|string',
+                'utrNumber' => ['required', 'string', 'min:6', 'max:40', 'regex:/^[A-Za-z0-9\-]+$/', 'unique:payments,utr_number'],
+                'notes' => 'nullable|string|max:500',
+            ], [
+                'utrNumber.required' => 'Enter the UTR / transaction reference of your transfer.',
+                'utrNumber.unique' => 'This UTR has already been submitted.',
+                'utrNumber.regex' => 'Use only letters and numbers.',
             ]);
 
-            $payment = $paymentService->processBankTransfer(
-                $user->id,
-                $plan->id,
-                $amount,
-                $this->utrNumber,
-                $this->notes
-            );
-
-            session()->flash('success', 'UTR reference submitted successfully! Admin will verify and activate your plan shortly.');
+            $payments->processBankTransfer($user->id, $plan->id, strtoupper(trim($this->utrNumber)), $this->notes ?: null);
+            session()->flash('success', 'Thanks! We\'ll check your transfer and activate your plan, usually within one working day.');
             return redirect()->route('dashboard');
         }
 
-        // Mock payment processing for Razorpay and PhonePe
-        $transactionId = 'tx_' . time() . '_' . rand(100, 999);
-        $payment = Payment::create([
-            'user_id' => $user->id,
-            'subscription_plan_id' => $plan->id,
-            'amount' => $amount,
-            'gst_amount' => $gst,
-            'total_amount' => $total,
-            'payment_gateway' => $this->gateway,
-            'payment_status' => 'completed', // instantly complete in mock mode
-            'transaction_id' => $transactionId,
-            'invoice_number' => 'INV-' . time() . '-' . rand(100, 999),
-            'notes' => 'Instantly processed mock checkout.',
-        ]);
+        try {
+            $options = $payments->startRazorpay($user, $plan);
+        } catch (\Throwable $e) {
+            Log::error('Razorpay order failed: ' . $e->getMessage());
+            $this->addError('gateway', 'Online payment is not available right now. Please try again in a few minutes.');
+            return;
+        }
 
-        // Deactivate older active subscriptions
-        UserSubscription::where('user_id', $user->id)
-            ->where('status', 'active')
-            ->update(['status' => 'expired']);
-
-        // Grant new subscription
-        UserSubscription::create([
-            'user_id' => $user->id,
-            'subscription_plan_id' => $plan->id,
-            'starts_at' => now(),
-            'ends_at' => $plan->billing_period === 'lifetime'
-                ? null
-                : ($plan->billing_period === 'yearly'
-                    ? now()->addYear()
-                    : ($plan->billing_period === 'quarterly'
-                        ? now()->addMonths(3)
-                        : now()->addMonth())),
-            'status' => 'active',
-        ]);
-
-        session()->flash('success', "Subscribed to {$plan->name} successfully!");
-        return redirect()->route('dashboard');
+        // The browser opens Razorpay Checkout with these options (see the view)
+        $this->dispatch('razorpay-open', options: $options);
     }
 
     public function render()
     {
-        return view('livewire.subscription.checkout')->layout('layouts.app')->title('Checkout');
+        $settings = Setting::current();
+        return view('livewire.subscription.checkout', [
+            'available' => $this->gateways(),
+            'bankDetails' => PaymentService::bankTransferEnabled() ? $settings->bank_details : null,
+            'testMode' => Razorpay::enabled() && (new Razorpay())->isTestMode(),
+        ])->layout('layouts.app')->title('Choose a plan');
     }
 }

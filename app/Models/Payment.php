@@ -20,6 +20,9 @@ class Payment extends Model
         'payment_gateway',
         'payment_status',
         'transaction_id',
+        'gateway_order_id',
+        'paid_at',
+        'failure_reason',
         'invoice_number',
         'utr_number',
         'notes',
@@ -32,6 +35,7 @@ class Payment extends Model
         'gst_amount' => 'decimal:2',
         'total_amount' => 'decimal:2',
         'manual_approved_at' => 'datetime',
+        'paid_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

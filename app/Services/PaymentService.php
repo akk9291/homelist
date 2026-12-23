@@ -3,154 +3,211 @@
 namespace App\Services;
 
 use App\Models\Payment;
-use App\Models\UserSubscription;
+use App\Models\Setting;
 use App\Models\SubscriptionPlan;
+use App\Models\TransactionLog;
+use App\Models\User;
+use App\Models\UserSubscription;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+/** Subscription payments: Razorpay and bank transfer. A plan is only activated after the money is confirmed. */
 class PaymentService extends BaseService
 {
-    /**
-     * Create Razorpay Order.
-     */
-    public function createRazorpayOrder(float $amount, string $receiptId): array
+    public const GST_RATE = 0.18;
+
+    /** Price, GST and total for a plan, in rupees. */
+    public static function totals(SubscriptionPlan $plan): array
     {
-        $keyId = config('services.razorpay.key_id', 'rzp_test_mock_key');
-        $keySecret = config('services.razorpay.key_secret', 'rzp_test_mock_secret');
+        $amount = round((float) $plan->price, 2);
+        $gst = round($amount * self::GST_RATE, 2);
+        return ['amount' => $amount, 'gst' => $gst, 'total' => round($amount + $gst, 2)];
+    }
 
-        Log::info("Generating Razorpay Order for amount: {$amount}, Receipt ID: {$receiptId}");
+    public static function bankTransferEnabled(): bool
+    {
+        $s = Setting::current();
+        return (bool) $s?->bank_transfer_enabled && filled($s?->bank_details);
+    }
 
-        // If sandbox/mock mode is active or keys are defaults, return mock order
-        if ($keyId === 'rzp_test_mock_key') {
-            return [
-                'id' => 'order_' . Str_random(14),
-                'amount' => $amount * 100,
-                'currency' => 'INR',
-                'receipt' => $receiptId,
-                'status' => 'created',
-                'provider' => 'mock'
-            ];
-        }
+    /** Create a pending payment and its Razorpay order. Returns the options for Razorpay Checkout. */
+    public function startRazorpay(User $user, SubscriptionPlan $plan): array
+    {
+        $rzp = new Razorpay();
+        $t = self::totals($plan);
 
-        // Real API Integration via Guzzle or Razorpay SDK would happen here.
-        // We simulate the API call response:
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'subscription_plan_id' => $plan->id,
+            'amount' => $t['amount'],
+            'gst_amount' => $t['gst'],
+            'total_amount' => $t['total'],
+            'payment_gateway' => 'razorpay',
+            'payment_status' => 'pending',
+            'invoice_number' => $this->invoiceNumber(),
+        ]);
+
+        $order = $rzp->createOrder((int) round($t['total'] * 100), $payment->invoice_number, [
+            'payment_id' => $payment->id,
+            'user_id' => $user->id,
+            'plan' => $plan->name,
+        ]);
+        $payment->update(['gateway_order_id' => $order['id']]);
+        $this->log($payment, 'razorpay', 'order.created', $order);
+
+        $settings = Setting::current();
         return [
-            'id' => 'order_' . Str_random(14),
-            'amount' => $amount * 100,
+            'key' => $rzp->keyId(),
+            'amount' => $order['amount'],
             'currency' => 'INR',
-            'receipt' => $receiptId,
-            'status' => 'created',
-            'provider' => 'razorpay'
+            'order_id' => $order['id'],
+            'name' => $settings?->site_name ?: 'Homelist',
+            'description' => $plan->name . ' plan (' . $plan->billing_period . ')',
+            'image' => asset('images/logo.png'),
+            'prefill' => array_filter(['name' => $user->name, 'email' => $user->email, 'contact' => $user->phone]),
+            'notes' => ['payment_id' => (string) $payment->id],
+            'theme' => ['color' => '#13213C'],
         ];
     }
 
     /**
-     * Verify Razorpay Payment Signature.
+     * Confirm a Razorpay payment with Razorpay itself (signature, status, order and amount)
+     * and activate the plan. Safe to call twice (browser return and webhook).
      */
-    public function verifyRazorpaySignature(array $payload): bool
+    public function confirmRazorpay(string $orderId, string $paymentId, ?string $signature = null): Payment
     {
-        Log::info("Verifying Razorpay Signature", $payload);
+        $rzp = new Razorpay();
+        $payment = Payment::where('gateway_order_id', $orderId)->where('payment_gateway', 'razorpay')->firstOrFail();
 
-        // Mock verification passes if using mock order
-        if (isset($payload['razorpay_order_id']) && str_starts_with($payload['razorpay_order_id'], 'order_')) {
+        if ($signature !== null && !$rzp->validPaymentSignature($orderId, $paymentId, $signature)) {
+            $this->log($payment, 'razorpay', 'signature.invalid', compact('orderId', 'paymentId'));
+            throw new \RuntimeException('The payment could not be verified.');
+        }
+
+        $remote = $rzp->fetchPayment($paymentId);
+        $this->log($payment, 'razorpay', 'payment.fetched', $remote);
+        $expected = (int) round((float) $payment->total_amount * 100);
+
+        if (($remote['order_id'] ?? null) !== $orderId || (int) ($remote['amount'] ?? 0) !== $expected || ($remote['currency'] ?? '') !== 'INR') {
+            throw new \RuntimeException('The payment does not match this order.');
+        }
+        if (($remote['status'] ?? '') === 'authorized') {
+            $remote = $rzp->capture($paymentId, $expected);
+            $this->log($payment, 'razorpay', 'payment.captured_by_site', $remote);
+        }
+        if (($remote['status'] ?? '') !== 'captured') {
+            throw new \RuntimeException('The payment is not complete yet (status: ' . ($remote['status'] ?? 'unknown') . ').');
+        }
+
+        $this->markPaid($payment, $paymentId);
+        return $payment->fresh();
+    }
+
+    /** Mark a pending payment failed (Razorpay told us). */
+    public function markFailed(Payment $payment, ?string $reason): void
+    {
+        if ($payment->payment_status === 'pending') {
+            $payment->update(['payment_status' => 'failed', 'failure_reason' => $reason ? substr($reason, 0, 500) : null]);
+        }
+    }
+
+    /** Mark paid and activate the plan, once, even if two requests arrive together. */
+    public function markPaid(Payment $payment, ?string $transactionId = null, ?int $approvedBy = null): bool
+    {
+        return DB::transaction(function () use ($payment, $transactionId, $approvedBy) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->first();
+            if (!$locked || $locked->payment_status === 'completed') {
+                return false;
+            }
+            $update = ['payment_status' => 'completed', 'paid_at' => now(), 'failure_reason' => null];
+            if ($transactionId) {
+                $update['transaction_id'] = $transactionId;
+            }
+            if ($approvedBy) {
+                $update['manual_approved_by'] = $approvedBy;
+                $update['manual_approved_at'] = now();
+            }
+            $locked->update($update);
+
+            $this->activateSubscription($locked);
+            Log::info("Payment {$locked->id} completed; subscription activated.");
+            DB::afterCommit(fn () => $this->notifyAdmin($locked->fresh(), 'Payment received'));
             return true;
-        }
-
-        $signature = $payload['razorpay_signature'] ?? '';
-        $orderId = $payload['razorpay_order_id'] ?? '';
-        $paymentId = $payload['razorpay_payment_id'] ?? '';
-
-        $keySecret = config('services.razorpay.key_secret');
-        if (!$keySecret) {
-            return false;
-        }
-
-        $expectedSignature = hash_hmac('sha256', $orderId . '|' . $paymentId, $keySecret);
-        return hash_equals($expectedSignature, $signature);
+        });
     }
 
-    /**
-     * Create PhonePe Payment payload and redirect URL.
-     */
-    public function createPhonePePayment(float $amount, string $transactionId, string $callbackUrl): array
+    public function activateSubscription(Payment $payment): ?UserSubscription
     {
-        Log::info("Generating PhonePe payment for amount: {$amount}, Transaction ID: {$transactionId}");
+        $plan = $payment->subscriptionPlan;
+        if (!$plan) {
+            return null;
+        }
+        UserSubscription::where('user_id', $payment->user_id)->where('status', 'active')->update(['status' => 'expired']);
 
-        $merchantId = config('services.phonepe.merchant_id', 'MERCHANT_MOCK');
-        
-        // Return PhonePe sandbox payload
-        return [
-            'url' => 'https://api.phonepe.com/apis/hermes/status/mock-redirect?tid=' . $transactionId,
-            'transaction_id' => $transactionId,
-            'merchant_id' => $merchantId,
-            'amount' => $amount,
-            'status' => 'initiated'
-        ];
+        return UserSubscription::create([
+            'user_id' => $payment->user_id,
+            'subscription_plan_id' => $plan->id,
+            'starts_at' => now(),
+            'ends_at' => match ($plan->billing_period) {
+                'lifetime' => null,
+                'yearly' => now()->addYear(),
+                'quarterly' => now()->addMonths(3),
+                default => now()->addMonth(),
+            },
+            'status' => 'active',
+        ]);
     }
 
-    /**
-     * Process Bank Transfer Payment.
-     */
-    public function processBankTransfer(int $userId, int $planId, float $amount, string $utrNumber, string $notes): Payment
+    /** Bank transfer: saved as pending until an admin checks the UTR and approves it. */
+    public function processBankTransfer(int $userId, int $planId, string $utrNumber, ?string $notes): Payment
     {
         $plan = SubscriptionPlan::findOrFail($planId);
-        
-        $gstAmount = $amount * 0.18; // 18% GST standard in India
-        $totalAmount = $amount + $gstAmount;
+        $t = self::totals($plan);
 
         $payment = Payment::create([
             'user_id' => $userId,
             'subscription_plan_id' => $planId,
-            'amount' => $amount,
-            'gst_amount' => $gstAmount,
-            'total_amount' => $totalAmount,
+            'amount' => $t['amount'],
+            'gst_amount' => $t['gst'],
+            'total_amount' => $t['total'],
             'payment_gateway' => 'bank_transfer',
             'payment_status' => 'pending',
             'utr_number' => $utrNumber,
-            'invoice_number' => 'INV-' . time() . '-' . rand(100, 999),
+            'invoice_number' => $this->invoiceNumber(),
             'notes' => $notes,
         ]);
-
-        Log::info("Bank Transfer initiated with UTR: {$utrNumber} for Payment ID: {$payment->id}");
+        Log::info("Bank transfer submitted with UTR {$utrNumber} for payment {$payment->id}");
+        $this->notifyAdmin($payment, 'Bank transfer to check');
 
         return $payment;
     }
 
-    /**
-     * Complete payment and assign subscription.
-     */
-    public function completePayment(string $transactionId, string $gateway): bool
+    public function log(?Payment $payment, string $gateway, string $event, array $payload): void
     {
-        $payment = Payment::where('transaction_id', $transactionId)->first();
-        if (!$payment || $payment->payment_status === 'completed') {
-            return false;
+        try {
+            TransactionLog::create(['payment_id' => $payment?->id, 'gateway' => $gateway, 'event' => $event, 'payload' => $payload]);
+        } catch (\Throwable $e) {
+            Log::warning('Transaction log failed: ' . $e->getMessage());
         }
-
-        $payment->update([
-            'payment_status' => 'completed',
-        ]);
-
-        $plan = $payment->subscriptionPlan;
-        if ($plan) {
-            UserSubscription::create([
-                'user_id' => $payment->user_id,
-                'subscription_plan_id' => $payment->subscription_plan_id,
-                'starts_at' => now(),
-                'ends_at' => $plan->billing_period === 'lifetime'
-                    ? null
-                    : ($plan->billing_period === 'yearly'
-                        ? now()->addYear()
-                        : ($plan->billing_period === 'quarterly'
-                            ? now()->addMonths(3)
-                            : now()->addMonth())),
-                'status' => 'active',
-            ]);
-        }
-
-        Log::info("Payment {$payment->id} marked completed. Subscription assigned successfully.");
-
-        return true;
     }
-}
-function Str_random($length = 16) {
-    return bin2hex(random_bytes($length / 2));
+
+    private function notifyAdmin(Payment $payment, string $title): void
+    {
+        app(\App\Http\Controllers\LeadFormController::class)->notify($title . ': ₹' . number_format((float) $payment->total_amount, 2), [
+            'Buyer' => ($payment->user?->name ?? '-') . ' (' . ($payment->user?->email ?? '-') . ')',
+            'Plan' => $payment->subscriptionPlan?->name ?? '-',
+            'Amount' => '₹' . number_format((float) $payment->total_amount, 2) . ' incl. GST',
+            'Method' => $payment->payment_gateway === 'razorpay' ? 'Razorpay' : 'Bank transfer',
+            'Reference' => $payment->transaction_id ?: ($payment->utr_number ?: '-'),
+            'Invoice' => $payment->invoice_number,
+        ], url('/admin/payments'));
+    }
+
+    private function invoiceNumber(): string
+    {
+        do {
+            $n = 'HL-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        } while (Payment::where('invoice_number', $n)->exists());
+        return $n;
+    }
 }

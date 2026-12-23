@@ -12,6 +12,6 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        'payments/razorpay/webhook', // Razorpay calls this; checked by its signature instead
     ];
 }
